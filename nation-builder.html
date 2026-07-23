@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建国記 — Nation Chronicle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1a2b;
+  --panel:#16263d;
+  --panel2:#1c2f4a;
+  --line:#2a4162;
+  --gold:#d4a94a;
+  --green:#4caf7d;
+  --red:#e85c5c;
+  --ink:#f2e9d8;
+  --sub:#9db3cc;
+  --mono:'Roboto Mono',monospace;
+  --disp:'Zen Maru Gothic',sans-serif;
+  --body:'Zen Kaku Gothic New',sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);overflow-x:hidden;}
+button{font-family:var(--body);cursor:pointer;}
+input,select{font-family:var(--body);}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+
+/* ---------- SETUP SCREEN ---------- */
+#setup{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(circle at 20% 20%, #17304f 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, #1a2c46 0%, transparent 50%),
+    var(--bg);
+  padding:24px;
+}
+.setup-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;
+  padding:36px 32px;max-width:460px;width:100%;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);
+}
+.setup-card h1{
+  font-family:var(--disp);font-weight:900;font-size:28px;margin:0 0 4px;
+  color:var(--gold);letter-spacing:.02em;
+}
+.setup-card .sub{color:var(--sub);font-size:13px;margin-bottom:24px;}
+.field{margin-bottom:18px;}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:6px;letter-spacing:.05em;}
+.field input[type=text]{
+  width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  color:var(--ink);padding:11px 12px;font-size:15px;outline:none;
+}
+.field input[type=text]:focus{border-color:var(--gold);}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;}
+.swatch{
+  width:34px;height:34px;border-radius:8px;border:2px solid transparent;cursor:pointer;
+}
+.swatch.sel{border-color:var(--ink);transform:scale(1.08);}
+.diff-row{display:flex;gap:8px;}
+.diff-btn{
+  flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  color:var(--sub);padding:10px 6px;font-size:13px;text-align:center;
+}
+.diff-btn.sel{border-color:var(--gold);color:var(--gold);background:#22344f;}
+.diff-btn small{display:block;font-size:10px;margin-top:2px;opacity:.8;}
+#startBtn{
+  width:100%;margin-top:8px;background:var(--gold);color:#20140a;border:none;border-radius:12px;
+  padding:14px;font-family:var(--disp);font-weight:700;font-size:16px;letter-spacing:.05em;
+}
+#startBtn:disabled{opacity:.4;}
+.flagPreview{
+  width:56px;height:38px;border-radius:4px;margin-right:12px;flex-shrink:0;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);
+}
+.nameRow{display:flex;align-items:center;}
+
+/* ---------- GAME SCREEN ---------- */
+#game{display:none;min-height:100vh;flex-direction:column;}
+.topbar{
+  display:flex;align-items:center;gap:0;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:10px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:10px;margin-right:18px;}
+.brand .flagchip{width:28px;height:20px;border-radius:3px;border:1px solid rgba(255,255,255,.2);}
+.brand .cname{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--gold);}
+.stat{
+  display:flex;flex-direction:column;padding:2px 14px;border-left:1px solid var(--line);
+  min-width:74px;
+}
+.stat .k{font-size:9px;color:var(--sub);letter-spacing:.06em;}
+.stat .v{font-family:var(--mono);font-size:14px;font-weight:700;}
+.v.warn{color:var(--red);}
+.v.good{color:var(--green);}
+.topbar .spacer{flex:1;}
+.weekbtn{
+  background:var(--gold);color:#20140a;border:none;border-radius:8px;padding:9px 16px;
+  font-family:var(--disp);font-weight:700;font-size:13px;margin-left:6px;
+}
+.weekbtn.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line);}
+.weekbtn.on{background:var(--green);color:#08281a;}
+
+.layout{display:flex;flex:1;min-height:0;}
+.panel-left,.panel-right{
+  width:250px;background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;padding:14px;flex-shrink:0;max-height:calc(100vh - 54px);
+}
+.panel-right{border-right:none;border-left:1px solid var(--line);}
+.center{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+.seasonbar{
+  display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--panel2);
+  border-bottom:1px solid var(--line);font-size:12px;color:var(--sub);
+}
+.seasonbar b{color:var(--ink);}
+
+#selectedBar{
+  display:none;align-items:center;gap:10px;padding:9px 16px;background:#2a3a22;
+  border-bottom:1px solid #4a6a2a;font-size:13px;
+}
+#selectedBar.show{display:flex;}
+#selectedBar .icon{font-size:22px;}
+#selectedBar .txt{flex:1;line-height:1.3;}
+#selectedBar .txt b{color:var(--gold);}
+#selectedBar button{
+  background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;
+  padding:7px 12px;font-size:12px;min-height:36px;
+}
+
+#tilePopup{
+  display:none;align-items:center;gap:10px;padding:9px 16px;background:#2a3a4a;
+  border-bottom:1px solid var(--line);font-size:12.5px;
+}
+#tilePopup.show{display:flex;}
+#tilePopup .icon{font-size:22px;}
+#tilePopup .txt{flex:1;line-height:1.4;}
+#tilePopup .txt b{color:var(--gold);}
+#tilePopup button{
+  background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;
+  padding:6px 10px;font-size:12px;min-height:32px;
+}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);
+  border-radius:20px;padge:2px 10px;padding:3px 10px;font-size:11px;
+}
+
+.maparea{flex:1;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center;}
+.grid{
+  display:grid;gap:3px;background:#0a1420;padding:10px;border-radius:12px;border:1px solid var(--line);
+}
+.tile{
+  width:46px;height:46px;border-radius:6px;background:#1a2c46;border:1px solid #223a5c;
+  display:flex;align-items:center;justify-content:center;font-size:20px;position:relative;
+  transition:transform .08s;
+}
+.tile.empty:hover{background:#22395c;cursor:pointer;transform:scale(1.06);}
+.tile.filled{cursor:default;}
+.tile.cat-housing{background:#2a3f5c;border-color:#3a5a86;}
+.tile.cat-work{background:#2a4a3a;border-color:#3a7a54;}
+.tile.cat-public{background:#4a3a5c;border-color:#6a5486;}
+.tile.cat-military{background:#5c2a2a;border-color:#864040;}
+.tile .cap{position:absolute;bottom:1px;right:2px;font-family:var(--mono);font-size:7px;color:var(--sub);}
+.tile .adjbadge{position:absolute;top:-2px;left:-2px;font-size:9px;line-height:1;}
+.tile .adjbadge.bad{left:auto;right:-2px;}
+.tile.empty.hint-good{background:#1e3a24;border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset;}
+.tile.empty.hint-bad{background:#3a1e1e;border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset;}
+
+h2.ptitle{font-family:var(--disp);font-size:14px;color:var(--gold);margin:0 0 10px;letter-spacing:.03em;}
+.catTabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.catTab{
+  flex:1;min-width:64px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+  color:var(--sub);padding:9px 4px;font-size:12px;text-align:center;min-height:40px;
+}
+.catTab.on{border-color:var(--gold);color:var(--gold);background:#22344f;font-weight:700;}
+.cat{margin-bottom:16px;}
+.cat h3{font-size:11px;color:var(--sub);margin:0 0 6px;letter-spacing:.08em;text-transform:uppercase;}
+.bitem{
+  display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:9px;padding:7px 8px;margin-bottom:6px;font-size:12px;
+}
+.bitem:hover{border-color:var(--gold);}
+.bitem.sel{border-color:var(--gold);background:#22344f;}
+.bitem .icon{font-size:18px;width:22px;text-align:center;}
+.bitem .info{flex:1;line-height:1.3;}
+.bitem .info .nm{font-weight:700;}
+.bitem .info .cost{font-family:var(--mono);color:var(--sub);font-size:10px;}
+.bitem.locked{opacity:.35;cursor:not-allowed;}
+
+.sliderow{margin-bottom:14px;}
+.sliderow .lbl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.sliderow .lbl b{font-family:var(--mono);color:var(--gold);}
+input[type=range]{width:100%;accent-color:var(--gold);}
+.stepbtn{
+  background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;
+  min-width:36px;min-height:36px;font-family:var(--mono);font-size:14px;flex-shrink:0;
+}
+
+.dsec{
+  background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;margin-bottom:10px;
+}
+.dsec summary{
+  cursor:pointer;font-weight:700;font-size:13px;color:var(--gold);list-style:none;
+  display:flex;align-items:center;min-height:28px;
+}
+.dsec summary::-webkit-details-marker{display:none;}
+.dsec summary::before{content:'▸';margin-right:8px;font-size:11px;color:var(--sub);transition:transform .15s;}
+.dsec[open] summary::before{transform:rotate(90deg);}
+
+.happybreak{display:flex;flex-direction:column;gap:6px;margin-top:10px;}
+.hb{display:flex;align-items:center;gap:6px;font-size:11px;}
+.hb .bar{flex:1;height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;}
+.hb .fill{height:100%;background:var(--green);}
+.hb .lb{width:70px;color:var(--sub);flex-shrink:0;}
+
+.feed{display:flex;flex-direction:column-reverse;gap:6px;}
+.fitem{
+  background:var(--panel2);border-left:3px solid var(--line);border-radius:6px;padding:7px 9px;font-size:11.5px;line-height:1.4;
+}
+.fitem.event{border-left-color:var(--red);}
+.fitem.milestone{border-left-color:var(--gold);}
+.fitem .w{color:var(--sub);font-family:var(--mono);font-size:9px;}
+
+.techlist{display:flex;flex-direction:column;gap:6px;}
+.techbtn{
+  background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px;font-size:11.5px;text-align:left;
+}
+.techbtn:hover:not(:disabled){border-color:var(--gold);}
+.techbtn:disabled{opacity:.4;}
+.techbtn .tn{font-weight:700;}
+.techbtn .tc{font-family:var(--mono);color:var(--sub);font-size:10px;}
+.techbtn.done{border-color:var(--green);color:var(--green);}
+
+.tabbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.tabbtn{min-width:64px;}
+.tabbtn{
+  flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:11px;color:var(--sub);
+}
+.tabbtn.on{border-color:var(--gold);color:var(--gold);}
+
+#statsModal, #overModal, #saveModal, #tutorialModal, #choiceModal{
+  display:none;position:fixed;inset:0;background:rgba(6,10,18,.75);z-index:50;
+  align-items:center;justify-content:center;padding:20px;
+}
+.modalcard{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:640px;width:100%;
+  max-height:86vh;overflow-y:auto;
+}
+.modalcard h2{font-family:var(--disp);color:var(--gold);margin-top:0;}
+.closebtn{float:right;background:none;border:none;color:var(--sub);font-size:18px;}
+canvas.chart{width:100%;height:120px;background:var(--panel2);border-radius:8px;margin-bottom:14px;}
+
+.emblem{
+  width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #f0d38a, var(--gold) 70%);
+  display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 10px;
+  box-shadow:0 0 0 4px #2a4162, 0 6px 20px rgba(212,169,74,.35);
+}
+
+@media (max-width:900px){
+  .panel-left,.panel-right{width:180px;padding:10px;}
+  .tile{width:36px;height:36px;font-size:16px;}
+}
+@media (max-width:680px){
+  .layout{flex-direction:column;}
+  /* スマホでは「地図→建設メニュー→政策・統計など」の順に並べ替え、地図をすぐ見えるように */
+  .center{order:-2;}
+  .panel-left{order:-1;}
+  .panel-right{order:0;}
+  /* スマホでは箱の中の二重スクロールをやめ、ページ全体で1つのスクロールにする */
+  .panel-left,.panel-right{width:100%;max-height:none;overflow-y:visible;border:none;border-bottom:1px solid var(--line);}
+  .panel-right{padding-bottom:90px;} /* 下部固定バーに隠れないための余白（表示順で一番下に来るため） */
+  .center{overflow:visible;}
+  .maparea{padding:10px;padding-bottom:80px;overflow:visible;} /* 下部固定バーに隠れないための余白 */
+  .tile{width:40px;height:40px;font-size:18px;}
+  html, body{height:auto;-webkit-overflow-scrolling:touch;}
+  #game{overflow-y:visible;}
+  .topbar{position:static;} /* ページ全体スクロールと二重にならないよう固定をやめる */
+
+  /* トップバーはスマホでは統計や称号などの細かい情報を優先し、操作ボタンは下部バーに集約 */
+  .topbar{padding:8px 10px;gap:0;}
+  .brand{margin-right:10px;}
+  .brand .cname{font-size:13px;}
+  .stat{padding:2px 8px;min-width:56px;}
+  .stat .k{font-size:8px;}
+  .stat .v{font-size:12.5px;}
+  .topbar > .hide-mobile{display:none;} /* 下部固定バーに同じ操作があるため非表示 */
+
+  .seasonbar{font-size:11px;padding:6px 10px;gap:6px;flex-wrap:wrap;}
+
+  /* タップしやすいようボタン・タブを一回り大きく */
+  .weekbtn, .tabbtn, .bitem, .techbtn{min-height:44px;}
+  .bitem .nm{font-size:14px;}
+  .bitem .cost{font-size:12px;}
+  .catTab{font-size:13px;min-height:44px;}
+  .tabbtn{font-size:12.5px;}
+  .techbtn .tn{font-size:13px;}
+  .dsec summary{font-size:14px;}
+  .weekbtn{padding:10px 14px;font-size:13px;}
+  .bitem{padding:9px 8px;}
+
+  .modalcard{max-width:96vw;padding:18px 16px;max-height:90vh;}
+
+  /* スマホ専用：下部固定の操作バー */
+  #mobileBar{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:var(--panel);border-top:1px solid var(--line);padding:8px 10px;
+    gap:8px;box-shadow:0 -4px 16px rgba(0,0,0,.35);
+  }
+  #mobileBar button{
+    flex:1;min-height:46px;border:none;border-radius:10px;font-family:var(--disp);font-weight:700;font-size:13px;
+  }
+}
+@media (min-width:681px){
+  #mobileBar{display:none;}
+}
+</style>
+</head>
+<body>
+<!-- ================= SETUP ================= -->
+<div id="setup">
+  <div class="setup-card">
+    <h1>建国記</h1>
+    <div class="sub">あなたが治める、たった一つの国をつくる。</div>
+
+    <div class="field">
+      <label>国名</label>
+      <div class="nameRow">
+        <div class="flagPreview" id="flagPreview"></div>
+        <input type="text" id="cname" maxlength="14" placeholder="例：エルダニア">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>国旗の色</label>
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <div class="field">
+      <label>難易度</label>
+      <div class="diff-row" id="diffRow">
+        <button class="diff-btn" data-d="easy">やさしい<small>資金多め</small></button>
+        <button class="diff-btn sel" data-d="normal">ふつう<small>標準</small></button>
+        <button class="diff-btn" data-d="hard">むずかしい<small>資金少なめ</small></button>
+      </div>
+    </div>
+
+    <button id="startBtn" disabled>建国する</button>
+    <button id="continueBtn" style="display:none;width:100%;margin-top:10px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-family:var(--disp);font-weight:700;font-size:14px;">続きから始める</button>
+    <div id="saveInfo" style="display:none;text-align:center;font-size:11px;color:var(--sub);margin-top:6px;"></div>
+    <div style="text-align:center;margin-top:14px;font-size:11px;color:var(--sub);">
+      保存データをお持ちの場合：
+      <button style="background:none;border:1px solid var(--line);color:var(--sub);border-radius:8px;padding:5px 10px;margin-top:6px;font-size:11px;" onclick="openImportModal()">貼り付けて読み込む</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= GAME ================= -->
+<div id="game">
+  <div class="topbar" id="topbar"></div>
+  <div class="seasonbar" id="seasonbar"></div>
+  <div class="layout">
+    <div class="panel-left" id="panelLeft"></div>
+    <div class="center">
+      <div id="selectedBar"></div>
+      <div id="tilePopup"></div>
+      <div class="maparea"><div class="grid" id="grid"></div></div>
+    </div>
+    <div class="panel-right" id="panelRight"></div>
+  </div>
+  <div id="mobileBar"></div>
+</div>
+
+<!-- ================= STATS MODAL ================= -->
+<div id="statsModal">
+  <div class="modalcard">
+    <button class="closebtn" onclick="closeStats()">✕</button>
+    <h2>国家統計</h2>
+    <div id="statsBody"></div>
+  </div>
+</div>
+
+<!-- ================= SAVE / LOAD MODAL ================= -->
+<div id="saveModal">
+  <div class="modalcard">
+    <button class="closebtn" onclick="closeSaveModal()">✕</button>
+    <h2 id="saveModalTitle">セーブデータ</h2>
+    <p id="saveModalDesc" style="color:var(--sub);font-size:12.5px;"></p>
+    <textarea id="saveTextarea" style="width:100%;height:160px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-family:var(--mono);font-size:11px;padding:10px;resize:vertical;"></textarea>
+    <div id="saveModalActions" style="display:flex;gap:8px;margin-top:12px;"></div>
+  </div>
+</div>
+
+<!-- ================= TUTORIAL MODAL ================= -->
+<div id="tutorialModal">
+  <div class="modalcard">
+    <button class="closebtn" onclick="closeTutorial()">✕</button>
+    <h2>遊び方ガイド</h2>
+
+    <h3 style="color:var(--gold);font-size:13px;margin-bottom:6px;">■ 基本の流れ</h3>
+    <p style="font-size:12.5px;color:var(--sub);line-height:1.7;">
+      左のメニューから建物を選び、中央のマスをクリックして建設します。右上の「1週間進める」を押すとシミュレーションが1週進み、
+      人口・資金・幸福度が更新されます。「自動進行」をONにすると自動で週が進み続けます。
+    </p>
+
+    <h3 style="color:var(--gold);font-size:13px;margin:16px 0 6px;">💰 お金の増やし方</h3>
+    <ul style="font-size:12.5px;color:var(--sub);line-height:1.8;padding-left:18px;margin:0;">
+      <li><b style="color:var(--ink);">税収</b>：人口×税率で毎週入ります。税率を上げると収入は増えますが、幸福度が下がり人口が減りやすくなります。政策タブでバランスを調整しましょう。</li>
+      <li><b style="color:var(--ink);">賃金水準</b>：雇用した国民に支払う分だけ資金が出ていきます。序盤は人口が少なく税収も小さいので、賃金は低めに設定しておくと資金繰りが楽になります。人口や産業が育ってきたら少しずつ上げると幸福度が改善します。</li>
+      <li><b style="color:var(--ink);">商店・IT企業</b>：職場のうち「商店」「IT企業」だけがお金そのものを稼ぎます。工場は工業製品を生産するだけなので、資金を増やしたいなら商店やIT企業を優先しましょう。</li>
+      <li><b style="color:var(--ink);">農場・漁場は自給自足</b>：賃金がかからず、他の職場と働き手を取り合うこともありません。食料確保のために気兼ねなく建てて大丈夫です。</li>
+      <li><b style="color:var(--ink);">雇用できる人数には限りがある</b>：「商店・工場・IT企業・観光地」と「農場・漁場・鉱山」は別々の労働力プールを使うため、片方を建てても、もう片方の稼働率は下がりません。ただし同じグループ内で建てすぎると、人口に対して収容人数が過剰になり、1つあたりの稼働率が下がります。人口が増えるにつれて、少しずつ増設していくのがおすすめです。</li>
+      <li><b style="color:var(--ink);">農場・漁場・工場</b>：食料や工業製品を生産します。<b style="color:var(--ink);">食料が0になると飢饉が起きて幸福度と人口が急落する</b>ので注意してください。余った工業製品・食料は「貿易」タブから市場価格で売却してお金に換えられます。</li>
+      <li><b style="color:var(--ink);">貿易</b>：市場価格は毎週変動します。また「世界情勢」が悪化すると一時的に貿易が停止することがあります。</li>
+      <li><b style="color:var(--ink);">銀行融資</b>：政策タブから¥5,000を借りられます。ただし週3%の利息がかかるので、資金繰りが苦しい時の一時しのぎに。</li>
+      <li><b style="color:var(--ink);">投資</b>：政策タブから資金の一部を投資に回すと、毎週ランダムに増減します（平均するとやや増える程度ですが、大きく損をすることもあります）。</li>
+      <li>建物を建てすぎると<b style="color:var(--ink);">維持費</b>が資金を圧迫します。収容人数・雇用人数とのバランスを見ながら増設しましょう。</li>
+      <li>マスが足りなくなったら、「貿易」タブから<b style="color:var(--ink);">土地の開拓</b>ができます（費用は開拓するたびに上昇）。</li>
+      <li><b style="color:var(--ink);">観光地</b>：研究「観光振興」で解放。幸福度が高いほど収入が増える施設です。</li>
+    </ul>
+
+    <h3 style="color:var(--gold);font-size:13px;margin:16px 0 6px;">😊 幸福度を上げるコツ</h3>
+    <p style="font-size:12.5px;color:var(--sub);line-height:1.7;">
+      学校・病院・警察署・消防署・公園などの公共施設を建てるほど、右パネルの「幸福度の内訳」の各項目が改善します。
+      電力・水道が不足すると幸福度が大きく下がるので、発電所・浄水場も忘れずに。税率が高すぎたり住宅が足りず人口が過密になっても下がります。
+      さらに、<b style="color:var(--ink);">公園を住宅の隣に建てると幸福度ボーナス</b>、逆に<b style="color:var(--ink);">工場・鉱山を住宅の隣に建てると公害で幸福度が下がる</b>ので、配置にも気を配りましょう。
+    </p>
+
+    <h3 style="color:var(--gold);font-size:13px;margin:16px 0 6px;">🤝 外交</h3>
+    <p style="font-size:12.5px;color:var(--sub);line-height:1.7;">
+      経済タブの「外交」から、他国との関係値を確認できます。関係が悪化した状態で世界情勢が緊迫すると、小競り合いが起きることがあります。
+      軍事力が相手より強ければ被害を防げます。¥800でミッションを送って関係を改善できます。
+    </p>
+
+    <h3 style="color:var(--gold);font-size:13px;margin:16px 0 6px;">📢 国民からの要望</h3>
+    <p style="font-size:12.5px;color:var(--sub);line-height:1.7;">
+      ときどき「要望」タブに国民からのお願いが届きます（学校を建ててほしい、税金を下げてほしい、など）。
+      期限（8週間）以内に対応すると幸福度+5・¥200がもらえます。放っておくと期限切れになり、幸福度が少し下がります。
+    </p>
+
+    <h3 style="color:var(--gold);font-size:13px;margin:16px 0 6px;">🔬 研究・🪖 軍事・🏆 実績</h3>
+    <p style="font-size:12.5px;color:var(--sub);line-height:1.7;">
+      毎週たまる研究ポイントは「研究」タブで技術に変換できます。軍事は「軍事」カテゴリの建物（兵舎・軍事基地）で軍事力を持てます。
+      「実績」タブでは達成条件を満たすと称号がもらえ、国名の横に表示されます。「統計・世界ランキング」では他の仮想の国々と総合スコアを比較できます。
+    </p>
+
+    <h3 style="color:var(--gold);font-size:13px;margin:16px 0 6px;">⚠️ ゲームオーバー条件</h3>
+    <p style="font-size:12.5px;color:var(--sub);line-height:1.7;">
+      資金がマイナスのまま4週間、人口が0人、幸福度が極端に低い状態が続くと国家が崩壊します。無理のない範囲で発展させましょう。
+    </p>
+
+    <button class="weekbtn" style="width:100%;margin-top:16px;" onclick="closeTutorial()">閉じる</button>
+  </div>
+</div>
+
+<!-- ================= CHOICE EVENT MODAL ================= -->
+<div id="choiceModal">
+  <div class="modalcard">
+    <h2 id="choiceTitle">イベント</h2>
+    <p id="choiceDesc" style="color:var(--sub);font-size:13px;line-height:1.6;"></p>
+    <div id="choiceOptions" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<!-- ================= GAME OVER MODAL ================= -->
+<div id="overModal">
+  <div class="modalcard" style="text-align:center;">
+    <div class="emblem">🏳️</div>
+    <h2 id="overTitle" style="text-align:center;">ゲームオーバー</h2>
+    <p id="overText" style="color:var(--sub);"></p>
+    <div id="overStats" style="text-align:left;font-family:var(--mono);font-size:12px;margin:14px 0;"></div>
+    <button class="weekbtn" onclick="location.reload()">もう一度建国する</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA
+   ============================================================ */
+const FLAG_COLORS = ['#e85c5c','#d4a94a','#4caf7d','#4a90d4','#a86ad4','#d46ab0','#7d8fa3','#e8a05c'];
+const DIFF = {
+  easy:   {fund:35000, taxDefault:10},
+  normal: {fund:20000, taxDefault:12},
+  hard:   {fund:11000, taxDefault:15},
+};
+
+const BUILDINGS = {
+  house1:  {cat:'housing', name:'一軒家',       icon:'🏠', cost:350,   maint:4,   cap:4,   type:'house'},
+  house2:  {cat:'housing', name:'アパート',     icon:'🏢', cost:2000,  maint:20,  cap:20,  type:'house'},
+  house3:  {cat:'housing', name:'マンション',   icon:'🏙️', cost:6000,  maint:50,  cap:60,  type:'house'},
+  house4:  {cat:'housing', name:'高層マンション', icon:'🌆', cost:20000, maint:150, cap:200, type:'house'},
+
+  farm:    {cat:'work', name:'農場',       icon:'🌾', cost:600,  maint:8, cap:10, type:'work', produce:'food',  rate:1.2},
+  fish:    {cat:'work', name:'漁場',       icon:'🎣', cost:700,  maint:8, cap:10, type:'work', produce:'food',  rate:1.0},
+  factory: {cat:'work', name:'工場',       icon:'🏭', cost:3000, maint:35, cap:30, type:'work', produce:'goods', rate:1.3},
+  shop:    {cat:'work', name:'商店',       icon:'🏬', cost:1200, maint:16, cap:15, type:'work', produce:'money', rate:1.5},
+  it:      {cat:'work', name:'IT企業',     icon:'💻', cost:8000, maint:60, cap:25, type:'work', produce:'money', rate:3.2, needsTech:'internet'},
+
+  school:  {cat:'public', name:'学校',    icon:'🏫', cost:2000, maint:30, type:'public', effect:'education'},
+  hosp:    {cat:'public', name:'病院',    icon:'🏥', cost:4000, maint:50, type:'public', effect:'medical'},
+  police:  {cat:'public', name:'警察署',  icon:'🚓', cost:2500, maint:30, type:'public', effect:'safety'},
+  fire:    {cat:'public', name:'消防署',  icon:'🚒', cost:2500, maint:30, type:'public', effect:'fireSafety'},
+  power:   {cat:'public', name:'発電所',  icon:'⚡', cost:3800, maint:30, type:'public', effect:'power', amount:200},
+  windFarm:     {cat:'public', name:'風力発電所',   icon:'🌬️', cost:4500, maint:32, type:'public', effect:'power', amount:180, needsTech:'wind_power'},
+  nuclearPlant: {cat:'public', name:'原子力発電所', icon:'☢️', cost:12000, maint:55, type:'public', effect:'power', amount:500, needsTech:'nuclear_power'},
+  water:   {cat:'public', name:'浄水場',  icon:'💧', cost:3000, maint:26, type:'public', effect:'water',  amount:200},
+  park:    {cat:'public', name:'公園',    icon:'🌳', cost:800,  maint:10, type:'public', effect:'happiness'},
+
+  barracks:{cat:'military', name:'兵舎',  icon:'🪖', cost:3000, maint:45, type:'military', militaryPower:15},
+  base:    {cat:'military', name:'軍事基地', icon:'🛡️', cost:9000, maint:90, type:'military', militaryPower:45, needsTech:'radar'},
+
+  university:  {cat:'public', name:'大学',     icon:'🎓', cost:6000, maint:60, type:'public', effect:'education', weight:2, needsTech:'higher_ed'},
+  genHospital: {cat:'public', name:'総合病院', icon:'🏥', cost:8000, maint:70, type:'public', effect:'medical', weight:2, needsTech:'newdrug'},
+  airport:     {cat:'public', name:'空港',     icon:'✈️', cost:9000, maint:80, type:'public', effect:'airport', needsTech:'aviation'},
+
+  tourism: {cat:'work', name:'観光地', icon:'🏖️', cost:4000, maint:35, cap:20, type:'work', produce:'money', rate:1.4, needsTech:'tourism_tech', happinessBoost:true},
+
+  embassy: {cat:'public', name:'大使館', icon:'🏛️', cost:5000, maint:40, type:'public', effect:'diplomacy', needsTech:'diplomacy_tech'},
+  bank:    {cat:'public', name:'銀行',   icon:'🏦', cost:7000, maint:50, type:'public', effect:'bank', needsTech:'banking'},
+
+  mine: {cat:'work', name:'鉱山', icon:'⛏️', cost:5000, maint:45, cap:15, type:'work', produce:'minerals', rate:1.1, needsTech:'mining'},
+};
+
+const TECHS = {
+  solar:    {name:'太陽光発電', cost:40, desc:'発電所の出力+30%', done:false},
+  vaccine:  {name:'ワクチン開発', cost:35, desc:'感染症の被害を軽減', done:false},
+  rail:     {name:'高速鉄道',   cost:50, desc:'幸福度+3、生産+10%', done:false},
+  internet: {name:'IT産業誘致', cost:60, desc:'IT企業を建設可能に', done:false},
+  auto:     {name:'自動化工場', cost:70, desc:'工場の生産+40%', done:false},
+  radar:    {name:'防衛レーダー', cost:65, desc:'軍事基地を建設可能に', done:false},
+  space:    {name:'宇宙開発',   cost:120, desc:'ロケット打ち上げに成功し、軍事力+20相当の国際的地位を得る', done:false},
+  highway:  {name:'高速道路',   cost:55, desc:'商店・IT企業の生産+15%', done:false},
+  subway:   {name:'地下鉄',     cost:75, desc:'幸福度+4、住環境が改善', done:false},
+  newdrug:  {name:'新薬開発',   cost:80, desc:'病院の効果+50%、感染症の被害をさらに軽減（総合病院も解放）', done:false},
+  higher_ed:{name:'高等教育制度', cost:55, desc:'大学を建設可能に（教育効果2倍）', done:false},
+  aviation: {name:'航空網整備', cost:85, desc:'空港を建設可能に。貿易収入+20%', done:false},
+  tourism_tech: {name:'観光振興', cost:65, desc:'観光地を建設可能に。幸福度が高いほど収入が増える', done:false},
+  satellite: {name:'人工衛星打ち上げ', cost:100, desc:'研究ポイント獲得+3/週', done:false, prereq:'space'},
+  moon: {name:'月面探査', cost:150, desc:'国家の威信を示す大偉業（実績「月への挑戦」）', done:false, prereq:'satellite'},
+  diplomacy_tech: {name:'外交強化', cost:60, desc:'大使館を建設可能に。全ての国との関係が自然に回復しやすくなる', done:false},
+  banking: {name:'金融制度整備', cost:70, desc:'銀行を建設可能に。融資の利息が下がり、投資のリターンも上がる', done:false},
+  disaster_prep: {name:'防災インフラ整備', cost:75, desc:'あらゆる災害による被害を30%軽減', done:false},
+  mining: {name:'資源採掘技術', cost:65, desc:'鉱山を建設可能に。鉱物資源は高値で売却できる', done:false},
+  wind_power: {name:'風力発電技術', cost:55, desc:'風力発電所を建設可能に（発電量180、天候の影響を受けにくい）', done:false},
+  nuclear_power: {name:'原子力発電技術', cost:110, desc:'原子力発電所を建設可能に（発電量500、大出力だがメルトダウンのリスクあり）', done:false},
+};
+
+const PROJECTS = {
+  expo:     {name:'万博の誘致', cost:30000, desc:'幸福度+8（永続）、移住者+500人', reqText:'人口2000人以上', req:S=>S.population>=2000},
+  olympics: {name:'オリンピック招致', cost:60000, desc:'幸福度+10（永続）、世界での評価が大きく向上', reqText:'人口5000人以上・軍事力50以上', req:S=>S.population>=5000 && militaryPower()>=50},
+  un:       {name:'国連本部の誘致', cost:100000, desc:'貿易収入+10%（永続）', reqText:'全ての国と関係50以上', req:S=>S.rivals.every(r=>r.relation>=50)},
+};
+
+const FOCI = {
+  agriculture: {name:'農業立国', desc:'食料生産+25%、税収-5%'},
+  industry:    {name:'工業立国', desc:'工業製品の生産+20%、商店・IT企業の収入+15%'},
+  tourism_focus: {name:'観光立国', desc:'観光地の収入+35%、軍事力-10%'},
+  military_focus:{name:'軍事立国', desc:'軍事力+25%、税収+8%'},
+};
+
+const ACHIEVEMENTS = {
+  pop100:     {name:'人口100人達成',  title:'開拓者',     cond:S=>S.population>=100},
+  pop1000:    {name:'人口1000人達成', title:'町の指導者', cond:S=>S.population>=1000},
+  pop10000:   {name:'人口1万人突破',  title:'人口大国',   cond:S=>S.population>=10000},
+  surplus:    {name:'初めての黒字',   title:'堅実財政家', cond:S=>S.funds>0 && S.week>0},
+  happiness:  {name:'幸福度100%達成', title:'国民の希望', cond:S=>S.happiness>=99},
+  allTech:    {name:'全ての基礎研究完了', title:'科学立国', cond:S=>['solar','vaccine','rail','internet','auto'].every(k=>S.techsDone[k])},
+  military:   {name:'軍備を整えた',    title:'守護者',     cond:S=>militaryPower()>=15},
+  rocket:     {name:'ロケット打ち上げ成功', title:'宇宙開発国家', cond:S=>S.techsDone.space},
+  anniversary:{name:'建国1周年',       title:'不屈の国',   cond:S=>S.week>=52},
+  rank1:      {name:'世界ランキング1位', title:'世界の頂点', cond:S=>worldRank().rank===1},
+  trader:     {name:'初めての貿易黒字', title:'貿易商',     cond:S=>S.flags._traded===true},
+  landExpand: {name:'国土の開拓',      title:'開拓王',     cond:S=>S.gridSize>=10},
+  goodleader: {name:'国民の要望に3回応えた', title:'民の声を聞く指導者', cond:S=>(S.flags._reqFulfilled||0)>=3},
+  diplomat:   {name:'全ての国と良好な関係を築いた', title:'平和の使者', cond:S=>S.rivals.every(r=>r.relation>=70)},
+  moonshot:   {name:'月への挑戦', title:'宇宙開拓の父', cond:S=>S.techsDone.moon},
+  proj_expo:     {name:'万博を誘致した', title:'万博開催国', cond:S=>S.flags.proj_expo===true},
+  proj_olympics: {name:'オリンピックを招致した', title:'五輪開催国', cond:S=>S.flags.proj_olympics===true},
+  proj_un:       {name:'国連本部を誘致した', title:'国際協調の要', cond:S=>S.flags.proj_un===true},
+  minerals1000:  {name:'鉱物資源1000蓄積', title:'資源大国', cond:S=>S.resources.minerals>=1000},
+  alliance:      {name:'同盟を結んだ', title:'盟友', cond:S=>S.allyIndex!==null && S.allyIndex!==undefined},
+  century:       {name:'建国100周年', title:'悠久の国', cond:S=>S.week>=5200},
+  focusChosen:   {name:'国家の道を定めた', title:'国家方針の制定者', cond:S=>!!S.focus},
+  immigration:   {name:'移民に選ばれる国になった', title:'憧れの国', cond:S=>{
+    const avg = S.rivals.reduce((s,r)=>s+r.happiness,0)/Math.max(1,S.rivals.length);
+    return S.happiness - avg > 20;
+  }},
+};
+
+const SEASONS = ['春','夏','秋','冬'];
+const WEATHERS = {
+  '晴れ':{food:1.1,power:1.0,water:1.0,happy:1},
+  '曇り':{food:1.0,power:0.95,water:1.0,happy:0},
+  '雨':{food:1.15,power:0.9,water:1.1,happy:-1},
+  '雷雨':{food:0.9,power:0.75,water:1.1,happy:-3},
+  '雪':{food:0.6,power:1.3,water:0.9,happy:-2},
+  '台風':{food:0.5,power:0.6,water:0.8,happy:-6},
+  '猛暑':{food:0.7,power:1.5,water:1.4,happy:-4},
+  '濃霧':{food:0.9,power:1.0,water:1.0,happy:-1},
+};
+
+const LEVELS = [
+  {pop:0,     name:'開拓地'},
+  {pop:50,    name:'村'},
+  {pop:300,   name:'町'},
+  {pop:1000,  name:'都市国家'},
+  {pop:5000,  name:'発展国'},
+  {pop:20000, name:'先進国'},
+  {pop:100000,name:'超大国'},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let S = null; // main state object
+
+function newState(diffKey){
+  const d = DIFF[diffKey];
+  return {
+    diff: diffKey,
+    week: 0,
+    seasonIdx: 0,
+    weeksInSeason: 0,
+    weather: '晴れ',
+    funds: d.fund,
+    negFundWeeks: 0,
+    population: 20,
+    happiness: 55,
+    tax: d.taxDefault,
+    wage: 10,
+    research: 0,
+    grid: {}, // "x,y" -> buildingKey
+    gridSize: 8,
+    resources: {food:200, goods:60, minerals:0},
+    techsDone: {},
+    loan: 0,
+    investment: 0,
+    titles: [],
+    flags: {},
+    rivals: makeRivals(),
+    tension: 20,
+    tradeBlockedWeeks: 0,
+    marketPrice: {food:1.0, goods:1.0, minerals:1.0},
+    requests: [], // {id, type, text, deadline, ...}
+    history: [], // {week, text, type}
+    stats: {pop:[], funds:[], happy:[], gdp:[]},
+    auto: false,
+    lowHappyStreak: 0,
+    gameOver: false,
+    pendingChoice: null,
+    allyIndex: null,
+    focus: null,
+  };
+}
+
+function makeRivals(){
+  const names = ['ヴェルダニア','ノルストラム','キャンティア','ソレイユ国','ミラベル連邦'];
+  return names.map(n=>({
+    name:n,
+    population: 200 + Math.random()*2000,
+    gdp: 3000 + Math.random()*20000,
+    military: 5 + Math.random()*40,
+    happiness: 40 + Math.random()*40,
+    relation: 45 + Math.random()*20,
+  }));
+}
+
+/* ============================================================
+   SETUP SCREEN LOGIC
+   ============================================================ */
+let chosenColor = FLAG_COLORS[0];
+const swatchesEl = document.getElementById('swatches');
+FLAG_COLORS.forEach((c,i)=>{
+  const sw = document.createElement('div');
+  sw.className = 'swatch' + (i===0?' sel':'');
+  sw.style.background = c;
+  sw.onclick = ()=>{
+    document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('sel'));
+    sw.classList.add('sel');
+    chosenColor = c;
+    updateFlagPreview();
+  };
+  swatchesEl.appendChild(sw);
+});
+function updateFlagPreview(){
+  document.getElementById('flagPreview').style.background =
+    `linear-gradient(135deg, ${chosenColor}, ${shade(chosenColor,-25)})`;
+}
+updateFlagPreview();
+
+let chosenDiff = 'normal';
+document.getElementById('diffRow').querySelectorAll('.diff-btn').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('sel'));
+    btn.classList.add('sel');
+    chosenDiff = btn.dataset.d;
+  };
+});
+
+const cnameInput = document.getElementById('cname');
+const startBtn = document.getElementById('startBtn');
+cnameInput.addEventListener('input', ()=>{
+  startBtn.disabled = cnameInput.value.trim().length === 0;
+});
+startBtn.onclick = ()=>{
+  startGame(cnameInput.value.trim(), chosenColor, chosenDiff);
+};
+
+function shade(hex, pct){
+  const n = parseInt(hex.slice(1),16);
+  let r=(n>>16)+pct, g=((n>>8)&0xff)+pct, b=(n&0xff)+pct;
+  r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+  return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+
+/* ============================================================
+   GAME START
+   ============================================================ */
+let COUNTRY = {name:'', color:''};
+const SAVE_KEY = 'nation-builder-save';
+
+function startGame(name, color, diff){
+  COUNTRY = {name, color};
+  S = newState(diff);
+  addHistory(`${name}が建国された。`, 'milestone');
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+  renderAll();
+  openTutorial();
+}
+
+function openTutorial(){
+  document.getElementById('tutorialModal').style.display = 'flex';
+}
+function closeTutorial(){
+  document.getElementById('tutorialModal').style.display = 'none';
+}
+
+/* ---------- save / load via copy & paste ---------- */
+// このホスト環境ではファイルのダウンロードやストレージAPIが使えないため、
+// テキストのコピー＆貼り付けだけでセーブ・ロードできるようにする。
+
+function openExportModal(){
+  if(!S){ return; }
+  const data = {country:COUNTRY, state:S};
+  const text = JSON.stringify(data);
+  document.getElementById('saveModalTitle').textContent = 'セーブデータ';
+  document.getElementById('saveModalDesc').textContent =
+    '下のテキストを全てコピーして、どこかに保存しておいてください（メモアプリやメールの下書きなど）。次回はこのテキストを「読み込む」に貼り付ければ続きから再開できます。';
+  const ta = document.getElementById('saveTextarea');
+  ta.value = text;
+  ta.readOnly = true;
+  document.getElementById('saveModalActions').innerHTML = `
+    <button class="weekbtn" onclick="copySaveText()">全てコピー</button>
+    <button class="weekbtn secondary" onclick="closeSaveModal()">閉じる</button>
+  `;
+  document.getElementById('saveModal').style.display = 'flex';
+  ta.focus();
+  ta.select();
+}
+
+function copySaveText(){
+  const ta = document.getElementById('saveTextarea');
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try{
+    ok = document.execCommand('copy');
+  }catch(e){ ok = false; }
+  if(!ok && navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(
+      ()=>flashMsg('コピーしました'),
+      ()=>flashMsg('自動コピーできませんでした。手動で選択してコピーしてください。')
+    );
+    return;
+  }
+  flashMsg(ok ? 'コピーしました' : '自動コピーできませんでした。手動で選択してコピーしてください。');
+}
+
+function openImportModal(){
+  document.getElementById('saveModalTitle').textContent = 'セーブデータの読み込み';
+  document.getElementById('saveModalDesc').textContent =
+    '保存しておいたセーブデータのテキストを下に貼り付けて「読み込む」を押してください。';
+  const ta = document.getElementById('saveTextarea');
+  ta.value = '';
+  ta.readOnly = false;
+  document.getElementById('saveModalActions').innerHTML = `
+    <button class="weekbtn" onclick="submitImportText()">読み込む</button>
+    <button class="weekbtn secondary" onclick="closeSaveModal()">閉じる</button>
+  `;
+  document.getElementById('saveModal').style.display = 'flex';
+  ta.focus();
+}
+
+function submitImportText(){
+  const raw = document.getElementById('saveTextarea').value.trim();
+  if(!raw){ flashMsg('セーブデータを貼り付けてください'); return; }
+  try{
+    const data = JSON.parse(raw);
+    if(!data || !data.state || !data.country){
+      alert('セーブデータの形式が正しくありません。');
+      return;
+    }
+    loadFromData(data);
+    closeSaveModal();
+  }catch(err){
+    alert('セーブデータの読み込みに失敗しました。テキストが正しく貼り付けられているか確認してください。');
+    console.error(err);
+  }
+}
+
+function closeSaveModal(){
+  document.getElementById('saveModal').style.display = 'none';
+}
+
+function loadFromData(data){
+  COUNTRY = data.country;
+  S = data.state;
+  S.auto = false;
+  S.gameOver = false;
+  // 古いセーブデータとの互換性のためのデフォルト値
+  if(S.loan===undefined) S.loan = 0;
+  if(S.investment===undefined) S.investment = 0;
+  if(!S.titles) S.titles = [];
+  if(!S.flags) S.flags = {};
+  if(!S.rivals) S.rivals = makeRivals();
+  S.rivals.forEach(r=>{ if(r.relation===undefined) r.relation = 50; });
+  if(S.tension===undefined) S.tension = 20;
+  if(S.tradeBlockedWeeks===undefined) S.tradeBlockedWeeks = 0;
+  if(!S.marketPrice) S.marketPrice = {food:1.0, goods:1.0, minerals:1.0};
+  if(S.marketPrice.minerals===undefined) S.marketPrice.minerals = 1.0;
+  if(S.gridSize===undefined) S.gridSize = 8;
+  if(!S.requests) S.requests = [];
+  if(S.pendingChoice===undefined) S.pendingChoice = null;
+  if(S.resources.minerals===undefined) S.resources.minerals = 0;
+  if(S.allyIndex===undefined) S.allyIndex = null;
+  if(S.focus===undefined) S.focus = null;
+  document.getElementById('overModal').style.display = 'none';
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+  renderAll();
+}
+
+/* ============================================================
+   RENDER: TOPBAR
+   ============================================================ */
+function levelName(pop){
+  let cur = LEVELS[0].name;
+  for(const l of LEVELS){ if(pop>=l.pop) cur = l.name; }
+  return cur;
+}
+
+function renderTopbar(){
+  const el = document.getElementById('topbar');
+  const happyClass = S.happiness<30?'warn':(S.happiness>=70?'good':'');
+  const fundClass = S.funds<0?'warn':'';
+  const title = S.titles.length ? S.titles[S.titles.length-1] : null;
+  el.innerHTML = `
+    <div class="brand">
+      <div class="flagchip" style="background:linear-gradient(135deg, ${COUNTRY.color}, ${shade(COUNTRY.color,-25)});"></div>
+      <div class="cname">${COUNTRY.name}${title?` <span style="color:var(--sub);font-size:11px;font-weight:500;">「${title}」</span>`:''}</div>
+    </div>
+    <div class="stat hide-mobile"><span class="k">国家レベル</span><span class="v">${levelName(S.population)}</span></div>
+    <div class="stat"><span class="k">人口</span><span class="v">${Math.floor(S.population).toLocaleString()}</span></div>
+    <div class="stat"><span class="k">資金</span><span class="v ${fundClass}">¥${Math.floor(S.funds).toLocaleString()}</span></div>
+    <div class="stat"><span class="k">幸福度</span><span class="v ${happyClass}">${Math.round(S.happiness)}%</span></div>
+    <div class="stat hide-mobile"><span class="k">研究P</span><span class="v">${Math.floor(S.research)}</span></div>
+    <div class="spacer hide-mobile"></div>
+    <button class="weekbtn secondary hide-mobile" onclick="openTutorial()">遊び方</button>
+    <button class="weekbtn secondary hide-mobile" onclick="openExportModal()">保存データを表示</button>
+    <button class="weekbtn secondary hide-mobile" onclick="openImportModal()">読み込む</button>
+    <button class="weekbtn secondary hide-mobile" onclick="openStats()">統計・世界ランキング</button>
+    <button class="weekbtn secondary ${S.auto?'on':''} hide-mobile" onclick="toggleAuto()">${S.auto?'自動進行中':'自動進行'}</button>
+    <button class="weekbtn hide-mobile" onclick="advanceWeek()">1週間進める ▶</button>
+  `;
+}
+
+function renderSeasonbar(){
+  const el = document.getElementById('seasonbar');
+  const eco = computeEconomy();
+  const netColor = eco.net>=0 ? 'var(--green)' : 'var(--red)';
+  el.innerHTML = `
+    <span class="badge">第${S.week}週</span>
+    <span class="badge">${SEASONS[S.seasonIdx]}</span>
+    <span class="badge">${S.weather}</span>
+    <span>電力 <b style="color:var(--ink)">${powerBalance().toFixed(0)>=0?'余裕':'不足'}</b></span>
+    <span>水 <b style="color:var(--ink)">${waterBalance().toFixed(0)>=0?'余裕':'不足'}</b></span>
+    <span>住宅 <b style="color:var(--ink)">${Math.floor(S.population)}/${totalHousingCap()}人</b></span>
+    <span>維持費 <b style="color:var(--ink)">¥${Math.round(eco.maint).toLocaleString()}/週</b></span>
+    <span>収支 <b style="color:${netColor};">${eco.net>=0?'+':''}¥${Math.round(eco.net).toLocaleString()}/週</b></span>
+  `;
+}
+
+/* ============================================================
+   RENDER: LEFT PANEL (build menu)
+   ============================================================ */
+let selectedBuilding = null;
+
+let selectedCategory = 'housing';
+
+function renderLeftPanel(){
+  const el = document.getElementById('panelLeft');
+  const cats = [
+    {key:'housing', label:'🏠 住宅'},
+    {key:'work', label:'💼 職場'},
+    {key:'public', label:'🏛️ 公共'},
+    {key:'military', label:'🪖 軍事'},
+  ];
+  let html = `<h2 class="ptitle">建設メニュー</h2>`;
+  html += `<div class="catTabs">`;
+  cats.forEach(c=>{
+    html += `<button class="catTab ${selectedCategory===c.key?'on':''}" onclick="selectCategory('${c.key}')">${c.label}</button>`;
+  });
+  html += `</div>`;
+  html += `<div class="cat">`;
+  Object.entries(BUILDINGS).filter(([k,b])=>b.cat===selectedCategory).forEach(([k,b])=>{
+    const locked = b.needsTech && !S.techsDone[b.needsTech];
+    const sel = selectedBuilding===k?' sel':'';
+    let sub = '';
+    if(b.cat==='work'){
+      const maxOut = Math.round(b.cap * b.rate);
+      if(b.produce==='money') sub = `最大収入 ¥${maxOut.toLocaleString()}/週`;
+      else if(b.produce==='food') sub = `最大生産 食料${maxOut}個/週`;
+      else if(b.produce==='goods') sub = `最大生産 工業製品${maxOut}個/週`;
+    } else if(b.cap){
+      sub = `収容${b.cap}人`;
+    } else if(b.cat==='military'){
+      sub = `軍事力+${b.militaryPower}`;
+    }
+    html += `
+      <div class="bitem ${locked?'locked':''}${sel}" ${locked?'':`onclick="selectBuilding('${k}')"`}>
+        <div class="icon">${b.icon}</div>
+        <div class="info">
+          <div class="nm">${b.name}${locked?' 🔒':''}${sel?' ✓':''}</div>
+          <div class="cost"><b style="color:var(--gold);">¥${b.cost.toLocaleString()}</b>${sub?` ・ ${sub}`:''}</div>
+        </div>
+      </div>`;
+  });
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
+function selectCategory(key){
+  selectedCategory = key;
+  renderLeftPanel();
+}
+
+function selectBuilding(key){
+  selectedBuilding = selectedBuilding===key ? null : key;
+  renderLeftPanel();
+  renderSelectedBar();
+  renderGrid();
+}
+
+function renderSelectedBar(){
+  const el = document.getElementById('selectedBar');
+  if(!el) return;
+  if(!selectedBuilding){
+    el.classList.remove('show');
+    el.innerHTML = '';
+    return;
+  }
+  const b = BUILDINGS[selectedBuilding];
+  el.classList.add('show');
+  el.innerHTML = `
+    <div class="icon">${b.icon}</div>
+    <div class="txt"><b>${b.name}</b> を選択中 — マスをタップして建設（¥${b.cost.toLocaleString()}）</div>
+    <button onclick="selectBuilding('${selectedBuilding}')">選択解除</button>
+  `;
+}
+
+/* ============================================================
+   RENDER: GRID / MAP
+   ============================================================ */
+function hasAdjacent(x, y, test){
+  return [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].some(([nx,ny])=>{
+    const nKey = `${nx},${ny}`;
+    const nb = S.grid[nKey] ? BUILDINGS[S.grid[nKey]] : null;
+    return nb && test(nb);
+  });
+}
+
+function renderGrid(){
+  const el = document.getElementById('grid');
+  const mapArea = document.querySelector('.maparea');
+  const gap = 3;
+  const padding = 20; // .grid の内側パディング分
+  const availWidth = (mapArea ? mapArea.clientWidth : window.innerWidth) - padding - 8;
+  let tileSize = Math.floor((availWidth - gap*(S.gridSize-1)) / S.gridSize);
+  tileSize = Math.max(20, Math.min(46, tileSize));
+  const fontSize = Math.max(11, Math.round(tileSize*0.42));
+  el.style.gridTemplateColumns = `repeat(${S.gridSize}, ${tileSize}px)`;
+
+  const isHousing = b=>b.cat==='housing';
+  const isPark = b=>b.effect==='happiness';
+  const isPolluter = b=>b.name==='工場'||b.name==='鉱山';
+  // 選択中の建物によって、空きマスに配置ガイド（緑=おすすめ／赤=注意）を表示
+  let placeHint = null;
+  if(selectedBuilding==='park') placeHint = 'good';
+  else if(selectedBuilding==='factory' || selectedBuilding==='mine') placeHint = 'bad';
+
+  let html = '';
+  for(let y=0;y<S.gridSize;y++){
+    for(let x=0;x<S.gridSize;x++){
+      const key = `${x},${y}`;
+      const bKey = S.grid[key];
+      const sizeStyle = `width:${tileSize}px;height:${tileSize}px;font-size:${fontSize}px;`;
+      if(bKey){
+        const b = BUILDINGS[bKey];
+        let badge = '';
+        if(b.cat==='housing'){
+          if(hasAdjacent(x,y,isPark)) badge += `<span class="adjbadge good">🌳</span>`;
+          if(hasAdjacent(x,y,isPolluter)) badge += `<span class="adjbadge bad">💨</span>`;
+        }
+        html += `<div class="tile filled cat-${b.cat}" style="${sizeStyle}" title="${b.name}" onclick="tileInfo('${key}')">${b.icon}${badge}${b.cap?`<span class="cap">${b.cap}</span>`:''}</div>`;
+      } else {
+        let hintClass = '';
+        if(placeHint==='good' && hasAdjacent(x,y,isHousing)) hintClass = ' hint-good';
+        else if(placeHint==='bad' && hasAdjacent(x,y,isHousing)) hintClass = ' hint-bad';
+        html += `<div class="tile empty${hintClass}" style="${sizeStyle}" onclick="placeBuilding('${key}')"></div>`;
+      }
+    }
+  }
+  el.innerHTML = html;
+}
+
+function tileInfo(key){
+  const b = BUILDINGS[S.grid[key]];
+  let lines = [`維持費: ¥${b.maint}/週`];
+  if(b.cat==='housing'){
+    lines.push(`収容人数: ${b.cap}人`);
+  } else if(b.cat==='work'){
+    const eco = computeEconomy();
+    const item = eco.items.find(it=>it.pos===key);
+    const out = item ? Math.round(item.output) : 0;
+    if(b.produce==='money') lines.push(`今週の収入: ¥${out.toLocaleString()}`);
+    else if(b.produce==='food') lines.push(`今週の食料生産: ${out}個`);
+    else if(b.produce==='goods') lines.push(`今週の工業製品生産: ${out}個`);
+    lines.push(`最大収容人数: ${b.cap}人`);
+  } else if(b.cat==='military'){
+    lines.push(`軍事力: +${b.militaryPower}`);
+  }
+  showTilePopup(b.icon, b.name, lines, key);
+}
+
+function demolishBuilding(key){
+  const b = BUILDINGS[S.grid[key]];
+  if(!confirm(`${b.name}を解体しますか？（建設費の半分 ¥${Math.floor(b.cost/2).toLocaleString()} が戻ります）`)) return;
+  S.funds += Math.floor(b.cost/2);
+  delete S.grid[key];
+  addHistory(`${b.name}を解体した。`, 'normal');
+  hideTilePopup();
+  renderAll();
+}
+
+let tilePopupTimer = null;
+function showTilePopup(icon, name, lines, key){
+  const el = document.getElementById('tilePopup');
+  if(!el) return;
+  el.innerHTML = `
+    <div class="icon">${icon}</div>
+    <div class="txt"><b>${name}</b><br>${lines.join(' ／ ')}</div>
+    ${key ? `<button onclick="demolishBuilding('${key}')" style="color:var(--red);border-color:var(--red);">解体</button>` : ''}
+    <button onclick="hideTilePopup()">✕</button>
+  `;
+  el.classList.add('show');
+  clearTimeout(tilePopupTimer);
+  tilePopupTimer = setTimeout(hideTilePopup, 8000);
+}
+function hideTilePopup(){
+  const el = document.getElementById('tilePopup');
+  if(el) el.classList.remove('show');
+}
+
+function placeBuilding(key){
+  if(!selectedBuilding){ return; }
+  const b = BUILDINGS[selectedBuilding];
+  if(b.needsTech && !S.techsDone[b.needsTech]){ return; }
+  if(S.funds < b.cost){
+    flashMsg('資金が足りません');
+    return;
+  }
+  S.funds -= b.cost;
+  S.grid[key] = selectedBuilding;
+  addHistory(`${b.name}を建設した。`, 'normal');
+  renderAll();
+}
+
+function flashMsg(msg){
+  const el = document.getElementById('seasonbar');
+  const old = el.innerHTML;
+  el.innerHTML = `<span style="color:var(--red);font-weight:700;">${msg}</span>`;
+  setTimeout(()=>{ renderSeasonbar(); }, 1200);
+}
+
+/* ============================================================
+   RENDER: RIGHT PANEL (tabs: policy / tech / history)
+   ============================================================ */
+let rightTab = 'policy';
+
+function renderRightPanel(){
+  const el = document.getElementById('panelRight');
+  let html = `
+    <div class="tabbar">
+      <button class="tabbtn ${rightTab==='policy'?'on':''}" onclick="setTab('policy')">政策</button>
+      <button class="tabbtn ${rightTab==='econ'?'on':''}" onclick="setTab('econ')">経済</button>
+      <button class="tabbtn ${rightTab==='tech'?'on':''}" onclick="setTab('tech')">研究</button>
+      <button class="tabbtn ${rightTab==='requests'?'on':''}" onclick="setTab('requests')">要望${S.requests.length?` (${S.requests.length})`:''}</button>
+      <button class="tabbtn ${rightTab==='record'?'on':''}" onclick="setTab('record')">記録</button>
+    </div>
+  `;
+  if(rightTab==='policy'){
+    const tips = getAdvice();
+    const topRec = getTopRecommendation();
+    html += `
+      <h2 class="ptitle">政策</h2>
+      <div style="background:#2a3a22;border:1px solid #4a6a2a;border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.5;">
+        <div style="color:var(--green);font-weight:700;margin-bottom:4px;">🧭 次にすべきこと</div>
+        <div>${topRec}</div>
+      </div>
+      ${tips.length ? `
+      <div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:14px;font-size:11.5px;line-height:1.5;">
+        <div style="color:var(--gold);font-weight:700;margin-bottom:4px;">🧑‍💼 秘書からの助言</div>
+        ${tips.map(t=>`<div>・${t}</div>`).join('')}
+      </div>` : ''}
+      ${S.population>=500 ? `
+      <details class="dsec" ${S.focus?'':'open'}>
+        <summary>国家方針${S.focus?`：${FOCI[S.focus].name}`:'（未決定）'}</summary>
+        <div style="margin-top:8px;">
+        ${S.focus ? `
+          <div style="font-size:12px;color:var(--sub);">現在の方針: <b style="color:var(--gold);">${FOCI[S.focus].name}</b> — ${FOCI[S.focus].desc}</div>
+        ` : `
+          <div style="font-size:11.5px;color:var(--sub);margin-bottom:8px;">国の進む方向を1つ選びます。一度選ぶと変更できません。</div>
+          ${Object.entries(FOCI).map(([k,f])=>`
+            <div class="techbtn" style="margin-bottom:6px;">
+              <div class="tn">${f.name}</div>
+              <div class="tc">${f.desc}</div>
+              <button class="techbtn" style="display:inline-block;width:auto;padding:5px 10px;font-size:11px;margin-top:6px;" onclick="chooseFocus('${k}')">この方針を選ぶ</button>
+            </div>
+          `).join('')}
+        `}
+        </div>
+      </details>` : ''}
+      <div class="sliderow">
+        <div class="lbl"><span>税率</span><b>${S.tax}%</b></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="stepbtn" onclick="setTax(${Math.max(0,S.tax-1)})">−1</button>
+          <input type="range" min="0" max="40" value="${S.tax}" oninput="setTax(this.value)" style="flex:1;">
+          <button class="stepbtn" onclick="setTax(${Math.min(40,S.tax+1)})">+1</button>
+        </div>
+      </div>
+      <div class="sliderow">
+        <div class="lbl"><span>賃金水準</span><b>¥${S.wage}</b></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="stepbtn" onclick="setWage(${Math.max(5,S.wage-1)})">−1</button>
+          <input type="range" min="5" max="80" value="${S.wage}" oninput="setWage(this.value)" style="flex:1;">
+          <button class="stepbtn" onclick="setWage(${Math.min(80,S.wage+1)})">+1</button>
+        </div>
+      </div>
+      <h3 style="font-size:11px;color:var(--sub);letter-spacing:.08em;margin:16px 0 6px;">幸福度の内訳</h3>
+      <div class="happybreak" id="happybreak"></div>
+    `;
+  } else if(rightTab==='econ'){
+    const eco = computeEconomy();
+    const netColor = eco.net>=0 ? 'var(--green)' : 'var(--red)';
+    const unit = (p)=> p==='food' ? '個(食料)' : (p==='goods' ? '個(工業製品)' : (p==='minerals' ? '個(鉱物)' : '円'));
+    const tensionColor = S.tension>70?'var(--red)':(S.tension>40?'var(--gold)':'var(--green)');
+    html += `
+      <h2 class="ptitle">経済</h2>
+      <details open class="dsec">
+        <summary>今週の収支</summary>
+        <div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span>収入合計</span><b style="font-family:var(--mono);color:var(--green);">+¥${Math.round(eco.income).toLocaleString()}</b></div>
+          <div style="font-size:11px;color:var(--sub);margin-bottom:2px;padding-left:8px;">・税収 ¥${Math.round(eco.taxRevenue).toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--sub);margin-bottom:10px;padding-left:8px;">・貿易収入 ¥${Math.round(eco.tradeIncome).toLocaleString()}${S.tradeBlockedWeeks>0?'（貿易停止中）':''}</div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span>支出合計</span><b style="font-family:var(--mono);color:var(--red);">-¥${Math.round(eco.expense).toLocaleString()}</b></div>
+          <div style="font-size:11px;color:var(--sub);margin-bottom:2px;padding-left:8px;">・維持費 ¥${Math.round(eco.maint).toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--sub);margin-bottom:10px;padding-left:8px;">・賃金（雇用${Math.round(eco.employed)}人） ¥${Math.round(eco.wageBill).toLocaleString()}</div>
+          <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;justify-content:space-between;font-size:15px;"><span style="font-weight:700;">差引</span><b style="font-family:var(--mono);color:${netColor};">${eco.net>=0?'+':''}¥${Math.round(eco.net).toLocaleString()}/週</b></div>
+        </div>
+      </details>
+      <details class="dsec">
+        <summary>建物ごとの生産量</summary>
+        <div style="font-size:12px;line-height:2;margin-top:8px;">
+          ${eco.items.length ? eco.items.map(it=>`
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;">
+              <span>${it.icon} ${it.name}</span>
+              <b style="font-family:var(--mono);">${it.produce==='money' ? '+¥'+Math.round(it.output).toLocaleString() : Math.round(it.output).toLocaleString()+unit(it.produce).replace('円','')}</b>
+            </div>
+          `).join('') : '<div style="color:var(--sub);">まだ職場がありません。</div>'}
+          <div style="font-size:10.5px;color:var(--sub);margin-top:8px;">※農場・漁場・鉱山は賃金なしですが、人口に応じた別枠の労働力で稼働します（稼働率${Math.round(eco.subsistRatio*100)}%）。商店・工場・IT企業・観光地の稼働率は${Math.round(eco.jobRatio*100)}%。どちらも建てすぎると1つあたりの稼働率が下がります。</div>
+        </div>
+      </details>
+      <details class="dsec">
+        <summary>人口の内訳</summary>
+        <div style="font-family:var(--mono);font-size:12px;line-height:1.9;margin-top:8px;">
+          総人口: ${Math.floor(S.population).toLocaleString()}人<br>
+          就業者: ${Math.round(eco.employed).toLocaleString()}人（商店・工場・IT企業など）<br>
+          自給生産者: ${buildingsOfCat('work').filter(b=>b.produce==='food'||b.produce==='minerals').reduce((s,b)=>s+b.cap,0).toLocaleString()}人分（農場・漁場・鉱山、フル稼働）<br>
+          その他（子供・高齢者・無職など）: ${Math.max(0,Math.floor(S.population - eco.employed)).toLocaleString()}人<br>
+          住宅キャパ: ${totalHousingCap().toLocaleString()}人（残り${Math.max(0,Math.floor(totalHousingCap()-S.population)).toLocaleString()}人分）
+        </div>
+      </details>
+      <details class="dsec">
+        <summary>資源・軍事力</summary>
+        <div style="font-family:var(--mono);font-size:12px;line-height:1.8;margin-top:8px;">
+          食料: ${S.resources.food.toFixed(0)} ／ 工業製品: ${S.resources.goods.toFixed(0)} ／ 鉱物: ${S.resources.minerals.toFixed(0)} ／ 軍事力: ${militaryPower().toFixed(0)}
+        </div>
+      </details>
+      <details class="dsec">
+        <summary>融資・投資</summary>
+        <div style="font-size:11.5px;line-height:1.7;margin-top:8px;">
+          融資残高: <b style="font-family:var(--mono);">¥${Math.floor(S.loan).toLocaleString()}</b>（週利${countEffect('bank')>0?'2':'3'}%）<br>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;">
+            <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;" onclick="takeLoan()">¥5,000借りる</button>
+            <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;" onclick="repayLoan()">返済する</button>
+          </div>
+          投資額: <b style="font-family:var(--mono);">¥${Math.floor(S.investment).toLocaleString()}</b>（変動あり）<br>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">
+            <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;" onclick="investFunds(1000)">¥1,000投資</button>
+            <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;" onclick="investFunds(5000)">¥5,000投資</button>
+            <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;" onclick="investFunds(Math.floor(S.funds*0.5))">半額投資</button>
+            <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;" onclick="withdrawInvestment()">回収する</button>
+          </div>
+        </div>
+      </details>
+      <details class="dsec">
+        <summary>貿易・国土</summary>
+        <div style="margin:8px 0;">
+          <div class="lbl" style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>世界情勢（緊張度）</span><b style="color:${tensionColor};">${Math.round(S.tension)}</b></div>
+          <div class="bar" style="height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;"><div class="fill" style="height:100%;width:${S.tension}%;background:${tensionColor};"></div></div>
+        </div>
+        ${S.tradeBlockedWeeks>0 ? `<div style="background:#3a1f22;border:1px solid var(--red);border-radius:8px;padding:8px;font-size:11.5px;margin-bottom:12px;">⚠️ 貿易停止中（あと${S.tradeBlockedWeeks}週）</div>` : ''}
+        <div style="font-size:12px;line-height:1.9;">
+          食料在庫 ${S.resources.food.toFixed(0)}（相場×${S.marketPrice.food.toFixed(2)}）<br>
+          <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;margin:4px 0 10px;" ${S.tradeBlockedWeeks>0||S.resources.food<10?'disabled':''} onclick="sellResource('food')">食料を売る（半分)</button><br>
+          工業製品在庫 ${S.resources.goods.toFixed(0)}（相場×${S.marketPrice.goods.toFixed(2)}）<br>
+          <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;margin:4px 0;" ${S.tradeBlockedWeeks>0||S.resources.goods<10?'disabled':''} onclick="sellResource('goods')">工業製品を売る（半分）</button><br>
+          鉱物資源在庫 ${S.resources.minerals.toFixed(0)}（相場×${S.marketPrice.minerals.toFixed(2)}）<br>
+          <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;margin:4px 0;" ${S.tradeBlockedWeeks>0||S.resources.minerals<10?'disabled':''} onclick="sellResource('minerals')">鉱物資源を売る（半分）</button>
+        </div>
+        <div style="font-size:12px;line-height:1.7;margin-top:10px;">
+          国土: ${S.gridSize}×${S.gridSize}（上限12）／ 開拓費用 ¥${landExpandCost().toLocaleString()}<br>
+          <button class="techbtn" style="display:inline-block;width:auto;padding:6px 10px;margin:4px 0;" ${S.gridSize>=12||S.funds<landExpandCost()?'disabled':''} onclick="expandLand()">土地を開拓する</button>
+        </div>
+      </details>
+      <details class="dsec">
+        <summary>外交</summary>
+        <div style="font-size:11.5px;color:var(--sub);margin:8px 0;">関係が悪化し世界情勢が緊迫すると、小競り合いが起きることがあります。ミッションを送って関係を改善しましょう（¥800）。関係70以上なら同盟（¥2,000）を結べ、同盟国とは衝突しなくなります。</div>
+        ${S.rivals.map((r,i)=>{
+          const relColor = r.relation>=60?'var(--green)':(r.relation>=30?'var(--gold)':'var(--red)');
+          const isAlly = S.allyIndex===i;
+          return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span>${r.name}${isAlly?' 🤝同盟国':''}</span><b style="color:${relColor};">関係 ${Math.round(r.relation)}</b></div>
+            <div class="bar" style="height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-bottom:4px;"><div class="fill" style="height:100%;width:${r.relation}%;background:${relColor};"></div></div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="techbtn" style="display:inline-block;width:auto;padding:5px 10px;font-size:11px;" ${S.funds<800?'disabled':''} onclick="sendDiplomacy(${i})">🤝 ミッションを送る</button>
+              ${isAlly ? '' : `<button class="techbtn" style="display:inline-block;width:auto;padding:5px 10px;font-size:11px;" ${(r.relation<70||S.funds<2000)?'disabled':''} onclick="formAlliance(${i})">⚔️ 同盟を結ぶ</button>`}
+            </div>
+          </div>`;
+        }).join('')}
+      </details>
+      <details class="dsec">
+        <summary>国家プロジェクト</summary>
+        <div style="font-size:11.5px;color:var(--sub);margin:8px 0;">条件を満たすと実施できる、一度きりの大型プロジェクトです。永続的な効果が得られます。</div>
+        ${Object.entries(PROJECTS).map(([k,p])=>{
+          const done = S.flags['proj_'+k];
+          const ok = p.req(S);
+          return `
+          <div class="techbtn" style="cursor:default;margin-bottom:8px;">
+            <div class="tn">${p.name} ${done?'✓':''}</div>
+            <div class="tc">¥${p.cost.toLocaleString()} ／ 条件: ${p.reqText}<br>${p.desc}</div>
+            ${done ? '' : `<button class="techbtn" style="display:inline-block;width:auto;padding:5px 10px;font-size:11px;margin-top:6px;" ${(!ok||S.funds<p.cost)?'disabled':''} onclick="executeProject('${k}')">実施する</button>`}
+          </div>`;
+        }).join('')}
+      </details>
+    `;
+  } else if(rightTab==='tech'){
+    html += `<h2 class="ptitle">研究（研究P: ${Math.floor(S.research)}）</h2><div class="techlist">`;
+    Object.entries(TECHS).forEach(([k,t])=>{
+      const done = S.techsDone[k];
+      const prereqLocked = t.prereq && !S.techsDone[t.prereq];
+      html += `
+        <button class="techbtn ${done?'done':''}" ${done||S.research<t.cost||prereqLocked?'disabled':''} onclick="researchTech('${k}')">
+          <div class="tn">${t.name} ${done?'✓':(prereqLocked?'🔒':'')}</div>
+          <div class="tc">${done?'開発済み':(prereqLocked?`要:「${TECHS[t.prereq].name}」`:`必要P: ${t.cost}`)} — ${t.desc}</div>
+        </button>`;
+    });
+    html += `</div>`;
+  } else if(rightTab==='record'){
+    html += `<h2 class="ptitle">記録</h2>`;
+    if(S.titles.length){
+      html += `<div style="font-size:11.5px;color:var(--sub);margin-bottom:10px;">現在の称号: <b style="color:var(--gold);">${S.titles[S.titles.length-1]}</b></div>`;
+    }
+    html += `<details open class="dsec"><summary>実績・称号</summary><div class="techlist" style="margin-top:8px;">`;
+    Object.entries(ACHIEVEMENTS).forEach(([k,a])=>{
+      const done = S.flags[k];
+      html += `
+        <div class="techbtn ${done?'done':''}" style="cursor:default;">
+          <div class="tn">${a.name} ${done?'✓':'🔒'}</div>
+          <div class="tc">称号:「${a.title}」</div>
+        </div>`;
+    });
+    html += `</div></details>`;
+    html += `<details class="dsec"><summary>年表</summary><div class="feed" style="margin-top:8px;">`;
+    S.history.slice(-40).forEach(h=>{
+      html += `<div class="fitem ${h.type==='milestone'?'milestone':(h.type==='event'?'event':'')}"><span class="w">第${h.week}週</span><br>${h.text}</div>`;
+    });
+    html += `</div></details>`;
+  } else if(rightTab==='requests'){
+    html += `<h2 class="ptitle">国民からの要望</h2>`;
+    if(!S.requests.length){
+      html += `<div style="color:var(--sub);font-size:12px;">現在、要望はありません。</div>`;
+    } else {
+      html += `<div class="techlist">`;
+      S.requests.forEach(req=>{
+        const left = req.deadline - S.week;
+        html += `
+          <div class="techbtn" style="cursor:default;">
+            <div class="tn">「${req.text}」</div>
+            <div class="tc">応えると幸福度+5・¥200 ／ 期限まであと${left}週</div>
+          </div>`;
+      });
+      html += `</div>`;
+    }
+    html += `<div style="font-size:10.5px;color:var(--sub);margin-top:12px;">応えられなかった要望は期限切れになると幸福度が少し下がります。累計${S.flags._reqFulfilled||0}件に応えました。</div>`;
+  }
+  el.innerHTML = html;
+  if(rightTab==='policy') renderHappyBreakdown();
+}
+
+function setTab(t){ rightTab=t; renderRightPanel(); }
+function setTax(v){ S.tax = parseInt(v); renderRightPanel(); }
+function setWage(v){ S.wage = parseInt(v); renderRightPanel(); }
+
+function researchTech(key){
+  const t = TECHS[key];
+  if(S.research < t.cost || S.techsDone[key]) return;
+  if(t.prereq && !S.techsDone[t.prereq]) return;
+  S.research -= t.cost;
+  S.techsDone[key] = true;
+  addHistory(`「${t.name}」の研究が完了した。`, 'milestone');
+  renderAll();
+}
+
+/* ---------- 秘書のアドバイス ---------- */
+function getAdvice(){
+  const tips = [];
+  if(S.funds < 1000) tips.push('資金が心もとないです。賃金水準を下げる、税率を見直す、融資を受けるなどで立て直しましょう。');
+  if(S.wage > 30 && S.funds < 3000) tips.push('賃金水準が高めです。序盤は賃金を抑えると資金繰りが楽になります。');
+  {
+    const pollutionAdj = countAdjacency(b=>b.cat==='housing', b=>b.name==='工場'||b.name==='鉱山');
+    if(pollutionAdj>0) tips.push('工場・鉱山が住宅の隣にあり、公害で幸福度が下がっています。次に建てる時は離しましょう。');
+  }
+  if(powerBalance() < 0) tips.push('電力が不足しています。発電所の増設をおすすめします。');
+  if(waterBalance() < 0) tips.push('水道が不足しています。浄水場の増設をおすすめします。');
+  if(S.population > 30 && countEffect('education') === 0) tips.push('学校がありません。教育は幸福度と研究速度を高めます。');
+  if(S.population > 50 && countEffect('safety') === 0) tips.push('警察署がなく治安に不安があります。');
+  if(S.population > 50 && countEffect('fireSafety') === 0) tips.push('消防署がありません。火災の被害が大きくなります。');
+  if(totalHousingCap() - S.population < 10 && S.happiness > 45) tips.push('住宅が不足気味です。人口増加のため増設を検討しましょう。');
+  if(S.research >= 35 && Object.values(S.techsDone).filter(Boolean).length === 0) tips.push('研究ポイントが貯まっています。研究タブを確認しましょう。');
+  if(S.loan > 5000) tips.push('融資残高が大きくなっています。早めの返済をおすすめします。');
+  if(!tips.length) tips.push('国政は順調です。次の発展に向けて投資先を検討しましょう。');
+  return tips.slice(0,3);
+}
+
+/* ---------- 秘書のおすすめ「次の一手」 ---------- */
+function getTopRecommendation(){
+  const cands = [];
+  // 緊急度が高い順に候補を追加（スコアが高いほど優先）
+  if(S.funds < 500) cands.push({score:100, text:'資金が枯渇寸前です。まずは賃金を下げるか、融資を検討してください。'});
+  if((S.resources.food < S.population*0.5) && buildingsOfCat('work').filter(b=>b.produce==='food').length===0)
+    cands.push({score:95, text:'食料の備蓄が心もとありません。農場か漁場を建てましょう。'});
+  if(powerBalance() < 0) cands.push({score:80, text:'電力が不足しています。発電所を建てましょう。'});
+  if(waterBalance() < 0) cands.push({score:78, text:'水道が不足しています。浄水場を建てましょう。'});
+  if(buildingsOfCat('work').filter(b=>b.produce==='money').length===0 && S.funds<5000)
+    cands.push({score:70, text:'お金を稼ぐ職場がありません。商店を建てることをおすすめします。'});
+  if(totalHousingCap() - S.population < 8) cands.push({score:60, text:'住宅が手狭になってきています。増設して人口増加につなげましょう。'});
+  if(S.population > 50 && countEffect('safety')===0) cands.push({score:55, text:'警察署がありません。治安対策を検討しましょう。'});
+  if(S.population > 50 && countEffect('fireSafety')===0) cands.push({score:53, text:'消防署がありません。火災に備えましょう。'});
+  if(S.population > 30 && countEffect('education')===0) cands.push({score:50, text:'学校を建てると、幸福度と研究速度が上がります。'});
+  const cheapestTech = Object.entries(TECHS).find(([k,t])=>!S.techsDone[k] && (!t.prereq||S.techsDone[t.prereq]) && S.research>=t.cost);
+  if(cheapestTech) cands.push({score:40, text:`研究ポイントが貯まっています。「${cheapestTech[1].name}」の研究がおすすめです。`});
+  if(S.requests.length) cands.push({score:35, text:`国民からの要望「${S.requests[0].text}」に応えると幸福度が上がります。`});
+  if(S.loan > 3000) cands.push({score:30, text:'融資残高が大きめです。余裕があるうちに返済しておきましょう。'});
+  if(S.happiness < 40) cands.push({score:65, text:'幸福度が低めです。公共施設（学校・病院・公園など）の充実を検討しましょう。'});
+  if(!cands.length) cands.push({score:1, text:'国政は安定しています。商店やIT企業を増やして経済をさらに伸ばしましょう。'});
+  cands.sort((a,b)=>b.score-a.score);
+  return cands[0].text;
+}
+
+/* ---------- 融資・投資 ---------- */
+function takeLoan(){
+  S.funds += 5000;
+  S.loan += 5000;
+  addHistory('銀行から¥5,000の融資を受けた。', 'normal');
+  renderAll();
+}
+function repayLoan(){
+  if(S.loan<=0){ flashMsg('返済する融資がありません'); return; }
+  const amt = Math.min(S.loan, Math.max(0, S.funds));
+  if(amt<=0){ flashMsg('資金が足りません'); return; }
+  S.funds -= amt;
+  S.loan -= amt;
+  addHistory(`融資を¥${Math.floor(amt).toLocaleString()}返済した。`, 'normal');
+  renderAll();
+}
+function investFunds(amt){
+  amt = Math.floor(amt);
+  if(!amt || amt<=0){ flashMsg('金額が正しくありません'); return; }
+  if(amt>S.funds){ flashMsg('資金が足りません'); return; }
+  S.funds -= amt;
+  S.investment += amt;
+  addHistory(`¥${amt.toLocaleString()}を投資に回した。`, 'normal');
+  renderAll();
+}
+function withdrawInvestment(){
+  if(S.investment<=0){ flashMsg('回収できる投資がありません'); return; }
+  const amt = Math.floor(S.investment);
+  S.funds += amt;
+  S.investment = 0;
+  addHistory(`投資¥${amt.toLocaleString()}を回収した。`, 'normal');
+  renderAll();
+}
+
+/* ---------- 貿易・国土開拓 ---------- */
+function sellResource(type){
+  if(S.tradeBlockedWeeks>0){ flashMsg('現在は貿易停止中です'); return; }
+  const amount = Math.floor(S.resources[type] * 0.5);
+  if(amount<=0) return;
+  const unitPrice = type==='food' ? 8 : (type==='goods' ? 14 : 25);
+  const revenue = Math.floor(amount * unitPrice * (S.marketPrice[type]||1));
+  S.resources[type] -= amount;
+  S.funds += revenue;
+  S.flags._traded = true;
+  const label = type==='food'?'食料':(type==='goods'?'工業製品':'鉱物資源');
+  addHistory(`${label}を${amount}売却し、¥${revenue.toLocaleString()}を得た。`, 'normal');
+  renderAll();
+}
+
+function landExpandCost(){
+  return 3000 + (S.gridSize-8) * 4000;
+}
+
+function expandLand(){
+  if(S.gridSize>=12){ flashMsg('これ以上は開拓できません'); return; }
+  const cost = landExpandCost();
+  if(S.funds < cost){ flashMsg('資金が足りません'); return; }
+  S.funds -= cost;
+  S.gridSize += 1;
+  addHistory(`国土を開拓し、${S.gridSize}×${S.gridSize}マスに拡張した。`, 'milestone');
+  renderAll();
+}
+
+/* ============================================================
+   SIMULATION HELPERS
+   ============================================================ */
+function buildingsOfCat(cat){
+  return Object.values(S.grid).map(k=>BUILDINGS[k]).filter(b=>b.cat===cat);
+}
+function countEffect(effect){
+  return Object.values(S.grid).map(k=>BUILDINGS[k]).filter(b=>b.effect===effect)
+    .reduce((s,b)=>s+(b.weight||1), 0);
+}
+const BASE_HOUSING = 40; // 建国当初の開拓地に元々住める人数（テント村のイメージ）
+function totalHousingCap(){
+  return BASE_HOUSING + buildingsOfCat('housing').reduce((s,b)=>s+b.cap,0);
+}
+function totalJobCap(){
+  // 農場・漁場は自給自足の労働とみなし、賃金の出る「正式な雇用」からは除外する
+  return buildingsOfCat('work').filter(b=>b.produce!=='food').reduce((s,b)=>s+b.cap,0);
+}
+function powerSupply(){
+  return Object.values(S.grid).map(k=>BUILDINGS[k])
+    .filter(b=>b.effect==='power')
+    .reduce((s,b)=>s + b.amount * (b.name==='発電所' && S.techsDone.solar ? 1.3 : 1), 0);
+}
+function powerBalance(){
+  const supply = powerSupply();
+  const demand = S.population*0.22 + buildingsOfCat('work').length*8 + buildingsOfCat('public').length*6;
+  return supply - demand;
+}
+function waterBalance(){
+  const supply = countEffect('water') * 200;
+  const demand = S.population*0.3 + buildingsOfCat('work').length*6;
+  return supply - demand;
+}
+function powerRatio(){
+  const supply = powerSupply();
+  const demand = S.population*0.22 + buildingsOfCat('work').length*8 + buildingsOfCat('public').length*6;
+  return demand<=0 ? 1 : supply/demand;
+}
+function waterRatio(){
+  const supply = countEffect('water') * 200;
+  const demand = S.population*0.3 + buildingsOfCat('work').length*6;
+  return demand<=0 ? 1 : supply/demand;
+}
+
+function militaryPower(){
+  const base = Object.values(S.grid).map(k=>BUILDINGS[k])
+    .filter(b=>b.cat==='military').reduce((s,b)=>s+(b.militaryPower||0),0);
+  let total = base + (S.techsDone.space ? 20 : 0);
+  if(S.focus==='military_focus') total *= 1.25;
+  if(S.focus==='tourism_focus') total *= 0.9;
+  return total;
+}
+
+function nationScore(population, gdp, military, happiness){
+  return population*0.01 + gdp*0.015 + military*3 + happiness*2;
+}
+
+function worldRank(){
+  const playerGdp = S.resources.food*2 + S.resources.goods*4 + S.funds*0.05;
+  const playerScore = nationScore(S.population, playerGdp, militaryPower(), S.happiness) + (S.flags.proj_olympics ? 60 : 0);
+  const entries = [
+    {name:COUNTRY.name || 'あなたの国', score:playerScore, isPlayer:true,
+     population:S.population, gdp:playerGdp, military:militaryPower(), happiness:S.happiness},
+    ...S.rivals.map(r=>({name:r.name, score:nationScore(r.population,r.gdp,r.military,r.happiness), isPlayer:false,
+      population:r.population, gdp:r.gdp, military:r.military, happiness:r.happiness})),
+  ];
+  entries.sort((a,b)=>b.score-a.score);
+  const rank = entries.findIndex(e=>e.isPlayer) + 1;
+  return {rank, total:entries.length, entries};
+}
+
+function updateRivals(){
+  const embassyBonus = countEffect('diplomacy')>0 ? 1.5 : 0; // 大使館があると関係が自然回復しやすい
+  S.rivals.forEach(r=>{
+    r.population = Math.max(10, r.population * (1 + (Math.random()*0.035-0.005)));
+    r.gdp = Math.max(100, r.gdp * (1 + (Math.random()*0.045-0.01)));
+    r.military = Math.max(0, r.military + (Math.random()*3-0.4));
+    r.happiness = clamp(r.happiness + (Math.random()-0.5)*4, 15, 97);
+    // 関係値は普段は50に向けてゆっくり戻り、世界情勢が緊迫していると悪化しやすい
+    const drift = S.tension>60 ? (Math.random()*6-4.5) : (Math.random()*4-2 + (r.relation<50?0.5:-0.5) + embassyBonus);
+    r.relation = clamp(r.relation + drift, 0, 100);
+  });
+  // 関係が悪化した国とは、世界情勢が緊迫していると小競り合いが起きることがある（同盟国を除く）
+  if(S.tension>60){
+    S.rivals.forEach((r,i)=>{
+      if(i===S.allyIndex) return; // 同盟国とは衝突しない
+      if(r.relation<20 && Math.random()<0.1){
+        const myMil = militaryPower();
+        if(myMil >= r.military*0.6){
+          addHistory(`${r.name}との国境で小競り合いが発生したが、軍事力で退けた。`, 'event');
+        } else {
+          const dmg = Math.floor(S.funds*0.04 + 400);
+          S.funds -= dmg;
+          S.happiness = clamp(S.happiness-5, 0, 100);
+          addHistory(`${r.name}との小競り合いで被害を受けた（¥${dmg.toLocaleString()}）。軍事力の強化を検討しましょう。`, 'event');
+        }
+        r.relation = clamp(r.relation+10, 0, 100); // 衝突後は一旦落ち着く
+      }
+    });
+  }
+}
+
+function sendDiplomacy(index){
+  const cost = 800;
+  if(S.funds < cost){ flashMsg('資金が足りません'); return; }
+  const r = S.rivals[index];
+  if(!r) return;
+  S.funds -= cost;
+  r.relation = clamp(r.relation + 15, 0, 100);
+  addHistory(`${r.name}に外交ミッションを送り、関係が改善した。`, 'normal');
+  renderAll();
+}
+
+function formAlliance(index){
+  const r = S.rivals[index];
+  if(!r) return;
+  if(r.relation < 70){ flashMsg('関係値が70以上必要です'); return; }
+  const cost = 2000;
+  if(S.funds < cost){ flashMsg('資金が足りません'); return; }
+  S.funds -= cost;
+  S.allyIndex = index;
+  addHistory(`${r.name}と同盟を結んだ。もう小競り合いは起きない。`, 'milestone');
+  renderAll();
+}
+
+function chooseFocus(key){
+  if(S.focus){ flashMsg('国家方針は既に決定済みです'); return; }
+  const f = FOCI[key];
+  if(!f) return;
+  if(!confirm(`「${f.name}」を国家方針に定めますか？（一度選ぶと変更できません）`)) return;
+  S.focus = key;
+  addHistory(`国家方針として「${f.name}」を定めた。`, 'milestone');
+  renderAll();
+}
+
+/* ---------- 国家プロジェクト ---------- */
+function executeProject(key){
+  const p = PROJECTS[key];
+  if(!p) return;
+  if(S.flags['proj_'+key]){ flashMsg('すでに実施済みです'); return; }
+  if(!p.req(S)){ flashMsg('条件を満たしていません'); return; }
+  if(S.funds < p.cost){ flashMsg('資金が足りません'); return; }
+  S.funds -= p.cost;
+  S.flags['proj_'+key] = true;
+  if(key==='expo'){
+    S.happiness = clamp(S.happiness+8, 0, 100);
+    S.population += 500;
+  } else if(key==='olympics'){
+    S.happiness = clamp(S.happiness+10, 0, 100);
+  }
+  addHistory(`国家プロジェクト「${p.name}」を実施した。`, 'milestone');
+  renderAll();
+}
+
+function countAdjacency(fromTest, toTest){
+  let count = 0;
+  Object.entries(S.grid).forEach(([key, bKey])=>{
+    const b = BUILDINGS[bKey];
+    if(!fromTest(b)) return;
+    const [x,y] = key.split(',').map(Number);
+    [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].forEach(([nx,ny])=>{
+      const nKey = `${nx},${ny}`;
+      const nb = S.grid[nKey] ? BUILDINGS[S.grid[nKey]] : null;
+      if(nb && toTest(nb)) count++;
+    });
+  });
+  return count;
+}
+
+function computeHappinessBreakdown(){
+  const income = clamp(40 + S.wage*0.6 - S.tax*1.2, 0, 100);
+  const taxComfort = clamp(100 - S.tax*2.2, 0, 100);
+  const safety = clamp(countEffect('safety')*30, 0, 100);
+  const fireSafety = clamp(countEffect('fireSafety')*30, 0, 100);
+  const education = clamp(countEffect('education')*30, 0, 100);
+  const medical = clamp(countEffect('medical')*30*(S.techsDone.newdrug?1.5:1), 0, 100);
+  const leisure = clamp(countEffect('happiness')*25, 0, 100);
+  const powerScore = powerRatio()>=1 ? 100 : clamp(60 + powerRatio()*40, 0, 100);
+  const waterScore = waterRatio()>=1 ? 100 : clamp(60 + waterRatio()*40, 0, 100);
+  const pw = (powerScore + waterScore) / 2;
+  const crowding = clamp(100 - Math.max(0, S.population - totalHousingCap())*2, 0, 100);
+  const isHousing = b=>b.cat==='housing';
+  const isPark = b=>b.effect==='happiness';
+  const isPolluter = b=>b.name==='工場' || b.name==='鉱山';
+  const parkAdj = countAdjacency(isHousing, isPark);
+  const pollutionAdj = countAdjacency(isHousing, isPolluter);
+  const environment = clamp(50 + parkAdj*10 - pollutionAdj*8, 0, 100);
+  return {income, taxComfort, safety:Math.max(safety,fireSafety*0.4), education, medical, leisure, pw, crowding, environment};
+}
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+function renderHappyBreakdown(){
+  const el = document.getElementById('happybreak');
+  if(!el) return;
+  const b = computeHappinessBreakdown();
+  const rows = [
+    ['収入',b.income],['税負担',b.taxComfort],['治安',b.safety],['教育',b.education],
+    ['医療',b.medical],['娯楽',b.leisure],['電力水道',b.pw],['住環境',b.crowding],['環境（配置）',b.environment],
+  ];
+  el.innerHTML = rows.map(([lb,v])=>`
+    <div class="hb"><span class="lb">${lb}</span><div class="bar"><div class="fill" style="width:${v}%;background:${v<40?'var(--red)':v<70?'var(--gold)':'var(--green)'};"></div></div></div>
+  `).join('');
+}
+
+/* ============================================================
+   WEEK TICK
+   ============================================================ */
+// 現在の状態から「今週の生産量・収支」を計算する（表示にもadvanceWeekにも使う共通ロジック）
+function computeEconomy(){
+  const wx = WEATHERS[S.weather];
+  const workBuildings = buildingsOfCat('work');
+  // 労働力を「正式雇用（商店・工場・IT企業・観光地）」と「自給生産（農場・漁場・鉱山）」の
+  // 2つのプールに分ける。それぞれ人口に対して上限があるため、建物を増やしすぎると
+  // 1つあたりの稼働率が下がり、無限に収入が増えることはない。
+  const formalCap = workBuildings.filter(b=>b.produce!=='food' && b.produce!=='minerals').reduce((s,b)=>s+b.cap,0);
+  const subsistCap = workBuildings.filter(b=>b.produce==='food' || b.produce==='minerals').reduce((s,b)=>s+b.cap,0);
+  const formalLabor = S.population * 0.6;
+  const subsistLabor = S.population * 0.5;
+  const formalRatio = formalCap>0 ? Math.min(1, formalLabor/formalCap) : 0;
+  const subsistRatio = subsistCap>0 ? Math.min(1, subsistLabor/subsistCap) : 0;
+  const employed = Math.min(formalLabor, formalCap);
+
+  const items = [];
+  let foodProd=0, goodsProd=0, moneyProd=0, mineralsProd=0;
+  Object.entries(S.grid).forEach(([pos,key])=>{
+    const b = BUILDINGS[key];
+    if(b.cat!=='work') return;
+    let mult = 1;
+    if(b.produce==='food') mult *= wx.food;
+    if(S.techsDone.auto && b.name==='工場') mult *= 1.4;
+    if(S.techsDone.rail) mult *= 1.1;
+    if(S.techsDone.highway && (b.name==='商店'||b.name==='IT企業')) mult *= 1.15;
+    if(b.happinessBoost) mult *= clamp(S.happiness/60, 0.3, 1.6); // 観光地は幸福度が高いほど稼げる
+    if(S.focus==='agriculture' && b.produce==='food') mult *= 1.25;
+    if(S.focus==='industry' && (b.produce==='goods' || (b.produce==='money' && (b.name==='商店'||b.name==='IT企業')))) mult *= (b.produce==='goods'?1.2:1.15);
+    if(S.focus==='tourism_focus' && b.happinessBoost) mult *= 1.35;
+    const ratio = (b.produce==='food' || b.produce==='minerals') ? subsistRatio : formalRatio;
+    const output = b.cap * b.rate * mult * ratio;
+    if(b.produce==='food') foodProd += output;
+    else if(b.produce==='goods') goodsProd += output;
+    else if(b.produce==='minerals') mineralsProd += output;
+    else moneyProd += output;
+    items.push({pos, key, name:b.name, icon:b.icon, produce:b.produce, output});
+  });
+  const wageBill = employed * S.wage;
+  let taxRevenue = S.population * 10 * (S.tax/100) * (0.65+formalRatio*0.35);
+  if(S.focus==='agriculture') taxRevenue *= 0.95;
+  if(S.focus==='military_focus') taxRevenue *= 1.08;
+  const airportMult = countEffect('airport')>0 ? 1.2 : 1;
+  const diploCount = S.rivals.filter(r=>r.relation>=80).length;
+  let diploMult = 1 + diploCount*0.03; // 関係良好な国1つにつき貿易収入+3%
+  if(S.flags.proj_un) diploMult *= 1.1; // 国連本部誘致の永続ボーナス
+  const tradeIncome = S.tradeBlockedWeeks>0 ? 0 : (moneyProd * 14 + S.resources.goods*0.3*S.marketPrice.goods) * airportMult * diploMult;
+  const maint = Object.values(S.grid).reduce((s,k)=>s+BUILDINGS[k].maint,0);
+  const income = taxRevenue + tradeIncome;
+  const expense = maint + wageBill;
+  return {items, foodProd, goodsProd, moneyProd, mineralsProd, employed, jobRatio:formalRatio, subsistRatio, wageBill, taxRevenue, tradeIncome, maint, income, expense, net: income-expense};
+}
+
+function advanceWeek(){
+  if(S.gameOver) return;
+  S.week++;
+  S.weeksInSeason++;
+  if(S.weeksInSeason>=13){ S.weeksInSeason=0; S.seasonIdx=(S.seasonIdx+1)%4; }
+  rollWeather();
+  const wx = WEATHERS[S.weather];
+  S.marketPrice.food = clamp(S.marketPrice.food * (1 + (Math.random()*0.16-0.08)), 0.5, 2.0);
+  S.marketPrice.goods = clamp(S.marketPrice.goods * (1 + (Math.random()*0.16-0.08)), 0.5, 2.0);
+  S.marketPrice.minerals = clamp(S.marketPrice.minerals * (1 + (Math.random()*0.2-0.1)), 0.5, 2.2);
+
+  // 世界情勢（緊張度）の推移
+  S.tension = clamp(S.tension + (Math.random()*10-4.5), 0, 100);
+  if(S.tradeBlockedWeeks > 0){
+    S.tradeBlockedWeeks--;
+  } else if(S.tension > 70 && Math.random() < 0.12){
+    S.tradeBlockedWeeks = 3 + Math.floor(Math.random()*3);
+    addHistory('世界情勢の緊張が高まり、貿易が一時停止された。', 'event');
+  }
+
+  // production & finances（共通ロジックで計算）
+  const eco = computeEconomy();
+  S.resources.food = Math.max(0, S.resources.food + eco.foodProd - S.population*0.35);
+  S.resources.goods = Math.max(0, S.resources.goods + eco.goodsProd - S.population*0.2);
+  S.resources.minerals = Math.max(0, S.resources.minerals + eco.mineralsProd); // 消費されず蓄積される
+
+  // famine: 食料が尽きると幸福度と人口に打撃
+  const famine = S.resources.food<=0 && S.population>20;
+  if(famine){
+    addHistory('食料が不足し、飢饉が発生した。', 'event');
+  }
+
+  S.funds += eco.income - eco.expense;
+
+  // loan interest（銀行があると利率が下がる）
+  const hasBank = countEffect('bank')>0;
+  if(S.loan > 0){
+    const interest = Math.ceil(S.loan * (hasBank?0.02:0.03));
+    S.funds -= interest;
+    S.loan = Math.ceil(S.loan * 1.005); // 元本もわずかに増える(未返済のペナルティ)
+  }
+  // investment fluctuation（銀行があると期待リターンが上振れしやすい）
+  if(S.investment > 0){
+    const roll = Math.random();
+    let change;
+    if(roll < (hasBank?0.05:0.08)){ change = -0.20 - Math.random()*0.15; } // 大暴落
+    else { change = Math.random()*(hasBank?0.34:0.28) - (hasBank?0.08:0.10); }
+    S.investment = Math.max(0, S.investment * (1+change));
+  }
+
+  // rival nations
+  updateRivals();
+
+  // happiness
+  const hb = computeHappinessBreakdown();
+  let target = (hb.income+hb.taxComfort+hb.safety+hb.education+hb.medical+hb.leisure+hb.pw+hb.crowding+hb.environment)/9;
+  target += wx.happy;
+  if(S.techsDone.subway) target += 4;
+  if(famine) target -= 8;
+  S.happiness += (target - S.happiness) * 0.35;
+  S.happiness = clamp(S.happiness, 0, 100);
+
+  // population growth
+  const cap = totalHousingCap();
+  let growth = 0;
+  if(famine){
+    growth = -S.population*0.03;
+  } else if(S.happiness>=50 && S.population<cap){
+    growth = S.population*0.05*(S.happiness/60) + 3;
+  } else if(S.happiness<30 || S.population>cap*1.05){
+    growth = -S.population*0.03;
+  } else {
+    growth = S.population*0.02 + 1;
+  }
+
+  // 移住：他国と比べて幸福度が高いと移民が増え、低いと人口が流出する
+  const avgRivalHappy = S.rivals.reduce((s,r)=>s+r.happiness,0) / Math.max(1,S.rivals.length);
+  const happyGap = S.happiness - avgRivalHappy;
+  if(happyGap > 15 && S.population < cap){
+    const migrants = Math.floor(S.population*0.01 + 2);
+    growth += migrants;
+    if(Math.random()<0.15) addHistory(`他国より暮らしやすいと評判になり、移民が${migrants}人流入した。`, 'normal');
+  } else if(happyGap < -15){
+    const emigrants = Math.floor(S.population*0.015);
+    growth -= emigrants;
+    if(Math.random()<0.15) addHistory(`他国と比べて生活水準の低さが原因で、${emigrants}人が国外へ移住した。`, 'event');
+  }
+
+  S.population = Math.max(0, S.population + growth);
+
+  // research points
+  S.research += 2 + buildingsOfCat('public').filter(b=>b.effect==='education').length*1.5 + (S.techsDone.satellite?3:0);
+
+  // random event
+  maybeEvent(wx);
+  processRequests();
+  maybeTriggerChoiceEvent();
+
+  // funds / gameover checks
+  if(S.funds<0){ S.negFundWeeks++; } else { S.negFundWeeks=0; }
+  if(S.happiness<=8){ S.lowHappyStreak++; } else { S.lowHappyStreak=0; }
+
+  // 建国記念日（52週=1年ごと）
+  if(S.week>0 && S.week % 52 === 0){
+    const years = S.week/52;
+    S.happiness = clamp(S.happiness+4, 0, 100);
+    addHistory(`建国${years}周年を迎えた。国中がお祝いムードに包まれ、幸福度が上がった。`, 'milestone');
+  }
+
+  checkAchievements();
+  recordStats();
+
+  if(S.negFundWeeks>=8){ endGame('財政破綻', `資金がマイナスのまま8週間が経過し、${COUNTRY.name}の財政は崩壊した。`); return; }
+  if(S.population<=0){ endGame('国家消滅', `人口が0人となり、${COUNTRY.name}は消滅した。`); return; }
+  if(S.lowHappyStreak>=10){ endGame('国家崩壊', `幸福度が極端に低い状態が続き、${COUNTRY.name}は崩壊した。`); return; }
+
+  renderAll();
+}
+
+function rollWeather(){
+  const season = SEASONS[S.seasonIdx];
+  const pools = {
+    '春': ['晴れ','曇り','雨','濃霧'],
+    '夏': ['晴れ','猛暑','雷雨','曇り','台風'],
+    '秋': ['晴れ','曇り','雨','台風'],
+    '冬': ['晴れ','雪','曇り','濃霧'],
+  };
+  const pool = pools[season];
+  S.weather = pool[Math.floor(Math.random()*pool.length)];
+}
+
+function maybeEvent(wx){
+  const r = Math.random();
+  const disasterChance = S.week <= 8 ? 0 : 0.03; // 建国直後8週間は災害なしの猶予期間
+  if(r < disasterChance){
+    // disaster
+    const disasters = ['地震','台風被害','洪水','火災','感染症','景気悪化'];
+    const d = disasters[Math.floor(Math.random()*disasters.length)];
+    let mitig = 1;
+    if(d==='火災') mitig = countEffect('fireSafety')>0 ? 0.4 : 1;
+    if(d==='感染症') mitig = S.techsDone.vaccine ? (S.techsDone.newdrug ? 0.12 : 0.3) : 1;
+    if(d==='地震'||d==='台風被害'||d==='洪水') mitig = countEffect('safety')>0 ? 0.7 : 1;
+    if(S.techsDone.disaster_prep) mitig *= 0.7;
+    const dmg = Math.floor((S.funds*0.035 + 300) * mitig);
+    S.funds -= dmg;
+    S.happiness = clamp(S.happiness - 6*mitig, 0, 100);
+    if(d==='感染症'){ S.population = Math.max(0, S.population - S.population*0.04*mitig); }
+    addHistory(`${d}が発生し、被害額は¥${dmg.toLocaleString()}に上った。`, 'event');
+  }
+
+  // 原子力発電所のメルトダウンリスク（低確率だが被害は甚大）
+  const nuclearCount = Object.values(S.grid).filter(k=>BUILDINGS[k].name==='原子力発電所').length;
+  if(nuclearCount>0 && S.week>8){
+    let meltdownChance = 0.004 * nuclearCount;
+    if(S.techsDone.disaster_prep) meltdownChance *= 0.4;
+    if(Math.random() < meltdownChance){
+      const dmg = Math.floor(S.funds*0.15 + 2000);
+      S.funds -= dmg;
+      S.happiness = clamp(S.happiness - 20, 0, 100);
+      S.population = Math.max(0, S.population - S.population*0.08);
+      addHistory(`原子力発電所でメルトダウンが発生した！被害額¥${dmg.toLocaleString()}、多くの住民が避難した。`, 'event');
+    }
+  }
+}
+
+/* ---------- 国民の要望 ---------- */
+function generateRequest(){
+  const pool = [];
+  if(countEffect('education')===0) pool.push({type:'build_school', text:'学校を建ててほしい'});
+  if(countEffect('safety')===0) pool.push({type:'build_police', text:'警察署を建ててほしい'});
+  if(countEffect('fireSafety')===0) pool.push({type:'build_fire', text:'消防署を建ててほしい'});
+  if(countEffect('medical')===0) pool.push({type:'build_hospital', text:'病院を建ててほしい'});
+  if(countEffect('happiness')===0) pool.push({type:'build_park', text:'公園を建ててほしい'});
+  pool.push({type:'tax_down', text:'税金を下げてほしい', baseline:S.tax});
+  pool.push({type:'wage_up', text:'賃金を上げてほしい', baseline:S.wage});
+  if(!pool.length) return null;
+  const pick = pool[Math.floor(Math.random()*pool.length)];
+  return { id:`req_${S.week}_${Math.floor(Math.random()*10000)}`, ...pick, week:S.week, deadline:S.week+8 };
+}
+
+function isRequestFulfilled(req){
+  switch(req.type){
+    case 'build_school': return countEffect('education')>0;
+    case 'build_police': return countEffect('safety')>0;
+    case 'build_fire': return countEffect('fireSafety')>0;
+    case 'build_hospital': return countEffect('medical')>0;
+    case 'build_park': return countEffect('happiness')>0;
+    case 'tax_down': return S.tax <= req.baseline-2;
+    case 'wage_up': return S.wage >= req.baseline+3;
+    default: return false;
+  }
+}
+
+function processRequests(){
+  if(S.requests.length<2 && Math.random()<0.18){
+    const req = generateRequest();
+    if(req){
+      S.requests.push(req);
+      addHistory(`国民から「${req.text}」との要望が届いた。`, 'event');
+    }
+  }
+  S.requests = S.requests.filter(req=>{
+    if(isRequestFulfilled(req)){
+      S.happiness = clamp(S.happiness+5, 0, 100);
+      S.funds += 200;
+      S.flags._reqFulfilled = (S.flags._reqFulfilled||0) + 1;
+      addHistory(`要望「${req.text}」に応え、国民から感謝された（幸福度+5、¥200）。`, 'milestone');
+      return false;
+    }
+    if(S.week > req.deadline){
+      S.happiness = clamp(S.happiness-4, 0, 100);
+      addHistory(`要望「${req.text}」に応えられず、国民は落胆した（幸福度-4）。`, 'event');
+      return false;
+    }
+    return true;
+  });
+}
+
+/* ---------- 選択式イベント ---------- */
+function maybeTriggerChoiceEvent(){
+  if(S.pendingChoice) return; // 既に対応待ちのイベントがある場合は増やさない
+  if(Math.random() >= 0.12) return;
+  const types = ['aid_request','labor_unrest','investor_pitch'];
+  const type = types[Math.floor(Math.random()*types.length)];
+  if(type==='aid_request'){
+    if(!S.rivals.length) return;
+    S.pendingChoice = { type, rivalIndex: Math.floor(Math.random()*S.rivals.length) };
+  } else {
+    S.pendingChoice = { type };
+  }
+}
+
+function renderChoiceModal(){
+  const modal = document.getElementById('choiceModal');
+  const pc = S.pendingChoice;
+  if(!pc){ modal.style.display='none'; return; }
+  let title='', desc='', options=[];
+  if(pc.type==='aid_request'){
+    const r = S.rivals[pc.rivalIndex];
+    title = '📨 支援要請';
+    desc = `${r ? r.name : '隣国'}から食料支援の要請が届きました。応じますか？`;
+    options = [
+      {label:'支援する（¥1,000）', idx:0},
+      {label:'断る', idx:1},
+    ];
+  } else if(pc.type==='labor_unrest'){
+    title = '✊ 労働者の声';
+    desc = '労働者から待遇改善を求める声が上がっています。どう対応しますか？';
+    options = [
+      {label:'賃金を引き上げる（+5）', idx:0},
+      {label:'静観する', idx:1},
+    ];
+  } else if(pc.type==='investor_pitch'){
+    title = '💼 投資家の提案';
+    desc = '投資家から高リスク・高リターンの投資話が持ちかけられました。¥5,000を投資しますか？（成功率50%、成功で¥10,000）';
+    options = [
+      {label:'投資する（¥5,000）', idx:0},
+      {label:'見送る', idx:1},
+    ];
+  }
+  document.getElementById('choiceTitle').textContent = title;
+  document.getElementById('choiceDesc').textContent = desc;
+  document.getElementById('choiceOptions').innerHTML = options.map(o=>
+    `<button class="weekbtn" style="width:100%;margin-bottom:8px;" onclick="resolveChoice(${o.idx})">${o.label}</button>`
+  ).join('');
+  modal.style.display='flex';
+}
+
+function resolveChoice(optionIndex){
+  const pc = S.pendingChoice;
+  if(!pc) return;
+  if(pc.type==='aid_request'){
+    const r = S.rivals[pc.rivalIndex];
+    if(optionIndex===0){
+      if(S.funds<1000){ flashMsg('資金が足りません'); return; }
+      S.funds -= 1000;
+      if(r) r.relation = clamp(r.relation+15, 0, 100);
+      addHistory(`${r?r.name:'隣国'}への支援要請に応え、関係が改善した。`, 'normal');
+    } else {
+      if(r) r.relation = clamp(r.relation-8, 0, 100);
+      addHistory(`${r?r.name:'隣国'}の支援要請を断った。関係が悪化した。`, 'event');
+    }
+  } else if(pc.type==='labor_unrest'){
+    if(optionIndex===0){
+      S.wage = Math.min(80, S.wage+5);
+      S.happiness = clamp(S.happiness+5, 0, 100);
+      addHistory('賃金を引き上げ、労働者の不満を解消した。', 'normal');
+    } else {
+      S.happiness = clamp(S.happiness-6, 0, 100);
+      addHistory('労働者の要求を静観し、不満が高まった。', 'event');
+    }
+  } else if(pc.type==='investor_pitch'){
+    if(optionIndex===0){
+      if(S.funds<5000){ flashMsg('資金が足りません'); return; }
+      S.funds -= 5000;
+      if(Math.random()<0.5){
+        S.funds += 10000;
+        addHistory('投資が成功し、¥10,000のリターンを得た！', 'milestone');
+      } else {
+        addHistory('投資は失敗に終わった。¥5,000を失った。', 'event');
+      }
+    } else {
+      addHistory('投資話は見送った。', 'normal');
+    }
+  }
+  S.pendingChoice = null;
+  document.getElementById('choiceModal').style.display = 'none';
+  renderAll();
+}
+
+function checkAchievements(){
+  Object.entries(ACHIEVEMENTS).forEach(([key, a])=>{
+    if(S.flags[key]) return;
+    if(a.cond(S)){
+      S.flags[key] = true;
+      S.titles.push(a.title);
+      addHistory(`実績「${a.name}」を達成し、称号「${a.title}」を得た！`, 'milestone');
+    }
+  });
+}
+
+function addHistory(text, type){
+  S.history.push({week:S.week, text, type});
+}
+
+function recordStats(){
+  S.stats.pop.push(S.population);
+  S.stats.funds.push(S.funds);
+  S.stats.happy.push(S.happiness);
+  S.stats.gdp.push(S.resources.food*2+S.resources.goods*4+S.funds*0.05);
+  const cap=200;
+  Object.values(S.stats).forEach(arr=>{ if(arr.length>cap) arr.shift(); });
+}
+
+/* ============================================================
+   AUTOPLAY
+   ============================================================ */
+let autoTimer=null;
+function toggleAuto(){
+  S.auto = !S.auto;
+  if(S.auto){
+    autoTimer = setInterval(()=>{ if(!S.gameOver) advanceWeek(); }, 1400);
+  } else {
+    clearInterval(autoTimer);
+  }
+  renderTopbar();
+}
+
+/* ============================================================
+   GAME OVER
+   ============================================================ */
+function endGame(title, text){
+  S.gameOver = true;
+  if(S.auto){ clearInterval(autoTimer); S.auto=false; }
+  document.getElementById('overTitle').textContent = title;
+  document.getElementById('overText').textContent = text;
+  document.getElementById('overStats').innerHTML = `
+    存続週数: ${S.week}週<br>
+    最終人口: ${Math.floor(S.population)}<br>
+    最終レベル: ${levelName(S.population)}
+  `;
+  document.getElementById('overModal').style.display='flex';
+}
+
+/* ============================================================
+   STATS MODAL
+   ============================================================ */
+function openStats(){
+  document.getElementById('statsModal').style.display='flex';
+  const body = document.getElementById('statsBody');
+  const wr = worldRank();
+  const hb = computeHappinessBreakdown();
+  const growthRate = S.stats.pop.length>=2
+    ? ((S.stats.pop[S.stats.pop.length-1]-S.stats.pop[S.stats.pop.length-2])/Math.max(1,S.stats.pop[S.stats.pop.length-2])*100)
+    : 0;
+  const lifeExpectancy = clamp(60 + hb.medical*0.18 + hb.pw*0.06 + (S.happiness-50)*0.08, 55, 90);
+  const crimeRate = clamp(18 - hb.safety*0.16, 1, 18);
+  const rankRows = wr.entries.map((e,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:12px;${e.isPlayer?'background:#22344f;border-radius:6px;':''}">
+      <div style="width:22px;font-family:var(--mono);color:var(--gold);">${i+1}</div>
+      <div style="flex:1;font-weight:${e.isPlayer?'700':'400'};">${e.name}${e.isPlayer?' (あなた)':''}</div>
+      <div style="font-family:var(--mono);font-size:10.5px;color:var(--sub);">人口${Math.floor(e.population).toLocaleString()} / 軍事${e.military.toFixed(0)} / 幸福${e.happiness.toFixed(0)}%</div>
+    </div>
+  `).join('');
+  body.innerHTML = `
+    <h3 style="font-size:12px;color:var(--sub);letter-spacing:.06em;margin:0 0 8px;">世界ランキング（総合スコア順）— あなたは第${wr.rank}位 / ${wr.total}か国中</h3>
+    <div style="margin-bottom:20px;">${rankRows}</div>
+    <h3 style="font-size:12px;color:var(--sub);letter-spacing:.06em;margin:0 0 8px;">国民生活の指標</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:20px;font-size:11.5px;">
+      <div style="background:var(--panel2);border-radius:8px;padding:8px;text-align:center;">
+        <div style="color:var(--sub);font-size:10px;">人口増加率</div>
+        <div style="font-family:var(--mono);font-weight:700;color:${growthRate>=0?'var(--green)':'var(--red)'};">${growthRate>=0?'+':''}${growthRate.toFixed(2)}%</div>
+      </div>
+      <div style="background:var(--panel2);border-radius:8px;padding:8px;text-align:center;">
+        <div style="color:var(--sub);font-size:10px;">平均寿命</div>
+        <div style="font-family:var(--mono);font-weight:700;color:var(--gold);">${lifeExpectancy.toFixed(0)}歳</div>
+      </div>
+      <div style="background:var(--panel2);border-radius:8px;padding:8px;text-align:center;">
+        <div style="color:var(--sub);font-size:10px;">犯罪率</div>
+        <div style="font-family:var(--mono);font-weight:700;color:${crimeRate<8?'var(--green)':'var(--red)'};">${crimeRate.toFixed(1)}%</div>
+      </div>
+    </div>
+    <div>人口</div><canvas class="chart" id="c1"></canvas>
+    <div>資金</div><canvas class="chart" id="c2"></canvas>
+    <div>幸福度</div><canvas class="chart" id="c3"></canvas>
+    <div>GDP指標</div><canvas class="chart" id="c4"></canvas>
+  `;
+  drawChart('c1', S.stats.pop, '#4a90d4');
+  drawChart('c2', S.stats.funds, '#d4a94a');
+  drawChart('c3', S.stats.happy, '#4caf7d');
+  drawChart('c4', S.stats.gdp, '#d46ab0');
+}
+function closeStats(){ document.getElementById('statsModal').style.display='none'; }
+
+function drawChart(id, data, color){
+  const cvs = document.getElementById(id);
+  const ctx = cvs.getContext('2d');
+  const w = cvs.clientWidth || 560, h = 120;
+  cvs.width = w; cvs.height = h;
+  ctx.clearRect(0,0,w,h);
+  if(data.length<2){ return; }
+  const max = Math.max(...data, 1), min = Math.min(...data, 0);
+  const range = (max-min) || 1;
+  ctx.beginPath();
+  data.forEach((v,i)=>{
+    const x = (i/(data.length-1))*(w-10)+5;
+    const y = h-6 - ((v-min)/range)*(h-16);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+/* ============================================================
+   MASTER RENDER
+   ============================================================ */
+function renderMobileBar(){
+  const el = document.getElementById('mobileBar');
+  if(!el) return;
+  el.innerHTML = `
+    <button style="background:var(--panel2);color:var(--ink);border:1px solid var(--line);flex:0.7;" onclick="openMoreMenu()">⋮ その他</button>
+    <button style="background:var(--panel2);color:var(--ink);border:1px solid var(--line);" onclick="openStats()">📊 統計</button>
+    <button style="background:${S.auto?'var(--green)':'var(--panel2)'};color:${S.auto?'#08281a':'var(--ink)'};border:1px solid var(--line);" onclick="toggleAuto()">${S.auto?'⏸ 自動中':'▶ 自動'}</button>
+    <button style="background:var(--gold);color:#20140a;" onclick="advanceWeek()">1週間進める ▶</button>
+  `;
+}
+
+function openMoreMenu(){
+  showTilePopup2([
+    {label:'📖 遊び方', action:"openTutorial()"},
+    {label:'💾 保存データを表示', action:"openExportModal()"},
+    {label:'📥 読み込む', action:"openImportModal()"},
+  ]);
+}
+function showTilePopup2(items){
+  const el = document.getElementById('tilePopup');
+  if(!el) return;
+  el.innerHTML = `
+    <div class="txt" style="display:flex;flex-wrap:wrap;gap:6px;">
+      ${items.map(it=>`<button onclick="hideTilePopup();${it.action}">${it.label}</button>`).join('')}
+    </div>
+    <button onclick="hideTilePopup()">✕</button>
+  `;
+  el.classList.add('show');
+  clearTimeout(tilePopupTimer);
+}
+
+function renderAll(){
+  renderTopbar();
+  renderSeasonbar();
+  renderLeftPanel();
+  renderGrid();
+  renderRightPanel();
+  renderMobileBar();
+  renderSelectedBar();
+  renderChoiceModal();
+}
+
+// 画面サイズが変わったらマス目のサイズを再計算する（横スクロールを防ぐため）
+let resizeTimer = null;
+window.addEventListener('resize', ()=>{
+  if(!S) return;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=>{ renderGrid(); }, 150);
+});
+</script>
+</body>
+</html>
